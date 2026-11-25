@@ -1,0 +1,38 @@
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-0301-11D3-9C21-00C04F79EFBC}") = "AudioBalance.Engine", "src\AudioBalance.Engine\AudioBalance.Engine.csproj", "{B1A1E1C0-1111-4A11-9A11-000000000001}"
+EndProject
+Project("{FAE04EC0-0301-11D3-9C21-00C04F79EFBC}") = "AudioBalance.Harness", "src\AudioBalance.Harness\AudioBalance.Harness.csproj", "{B1A1E1C0-1111-4A11-9A11-000000000002}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{3C3F2B2B-47ED-4A90-AD68-3FEF07277B6A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AudioBalance.App", "src\AudioBalance.App\AudioBalance.App.csproj", "{2513EE6B-A42C-4AC6-8F71-BE88CA15DB47}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B1A1E1C0-1111-4A11-9A11-000000000001}.Debug|x64.ActiveCfg = Debug|x64
+		{B1A1E1C0-1111-4A11-9A11-000000000001}.Debug|x64.Build.0 = Debug|x64
+		{B1A1E1C0-1111-4A11-9A11-000000000001}.Release|x64.ActiveCfg = Release|x64
+		{B1A1E1C0-1111-4A11-9A11-000000000001}.Release|x64.Build.0 = Release|x64
+		{B1A1E1C0-1111-4A11-9A11-000000000002}.Debug|x64.ActiveCfg = Debug|x64
+		{B1A1E1C0-1111-4A11-9A11-000000000002}.Debug|x64.Build.0 = Debug|x64
+		{B1A1E1C0-1111-4A11-9A11-000000000002}.Release|x64.ActiveCfg = Release|x64
+		{B1A1E1C0-1111-4A11-9A11-000000000002}.Release|x64.Build.0 = Release|x64
+		{2513EE6B-A42C-4AC6-8F71-BE88CA15DB47}.Debug|x64.ActiveCfg = Debug|x64
+		{2513EE6B-A42C-4AC6-8F71-BE88CA15DB47}.Debug|x64.Build.0 = Debug|x64
+		{2513EE6B-A42C-4AC6-8F71-BE88CA15DB47}.Release|x64.ActiveCfg = Release|x64
+		{2513EE6B-A42C-4AC6-8F71-BE88CA15DB47}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{2513EE6B-A42C-4AC6-8F71-BE88CA15DB47} = {3C3F2B2B-47ED-4A90-AD68-3FEF07277B6A}
+	EndGlobalSection
+EndGlobal

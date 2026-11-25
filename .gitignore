@@ -1,0 +1,13 @@
+# Build output
+bin/
+obj/
+publish/
+
+# Built installers and install logs. The installer is rebuilt by installer\build.ps1;
+# release copies belong on the GitHub Releases page, not in the history.
+installer/out/
+
+# Editor state
+*.user
+*.suo
+.vs/

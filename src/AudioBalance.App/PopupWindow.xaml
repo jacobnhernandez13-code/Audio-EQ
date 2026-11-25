@@ -1,0 +1,360 @@
+<Window x:Class="AudioBalance.App.PopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:AudioBalance.App"
+        Title="AudioBalance"
+        Width="400" SizeToContent="Height" MaxHeight="620"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False" Topmost="True">
+
+    <Border Background="{StaticResource PanelBackground}"
+            BorderBrush="{StaticResource PanelBorder}" BorderThickness="1"
+            CornerRadius="8" Padding="14">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+
+            <DockPanel x:Name="HeaderBar" Margin="0,0,0,10" Background="Transparent"
+                       Cursor="SizeAll">
+                <DockPanel.ToolTip>
+                    <TextBlock Style="{StaticResource TooltipText}"
+                               Text="Drag to move the panel. Moved, it stays put and stays open. Drag it back near the tray, or press Dock, to snap it home."/>
+                </DockPanel.ToolTip>
+
+                <TextBlock Text="AudioBalance" FontSize="14" FontWeight="SemiBold"/>
+
+                <Button x:Name="DockButton" Content="Dock" DockPanel.Dock="Right"
+                        Padding="8,2" Margin="8,0,0,0" Visibility="Collapsed"
+                        VerticalAlignment="Center">
+                    <Button.ToolTip>
+                        <TextBlock Style="{StaticResource TooltipText}"
+                                   Text="Snap the panel back above the tray icon and let it close when you click away."/>
+                    </Button.ToolTip>
+                </Button>
+
+                <TextBlock x:Name="StatusText" Style="{StaticResource Secondary}"
+                           HorizontalAlignment="Right" DockPanel.Dock="Right"
+                           VerticalAlignment="Center"/>
+            </DockPanel>
+
+            <!-- One row per application making sound. -->
+            <ItemsControl x:Name="SourceList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#26282C" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                            <StackPanel>
+
+                                <DockPanel>
+                                    <ToggleButton DockPanel.Dock="Left" Width="20" Height="20"
+                                                  Margin="0,0,8,0" Cursor="Hand"
+                                                  IsChecked="{Binding IsPriority, Mode=TwoWay}"
+                                                  Background="Transparent" BorderThickness="0">
+                                        <ToggleButton.ToolTip>
+                                            <TextBlock Style="{StaticResource TooltipText}"
+                                                       Text="Priority source. While this is making sound, everything else drops."/>
+                                        </ToggleButton.ToolTip>
+                                        <TextBlock Text="{Binding StarGlyph}" FontSize="14"
+                                                   Foreground="{Binding StarBrush}"/>
+                                    </ToggleButton>
+
+                                    <TextBlock Text="{Binding AppliedText}" Style="{StaticResource Secondary}"
+                                               Visibility="{Binding AppliedVisibility}"
+                                               DockPanel.Dock="Right" VerticalAlignment="Center"/>
+
+                                    <Image Source="{Binding Icon}" Width="16" Height="16"
+                                           DockPanel.Dock="Left" Margin="0,0,7,0"
+                                           VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                                    <TextBlock Text="{Binding CategoryText}" Style="{StaticResource Secondary}"
+                                               DockPanel.Dock="Right" VerticalAlignment="Center"
+                                               Margin="0,0,8,0"/>
+
+                                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                </DockPanel>
+
+                                <!-- Level meter. The quickest way to see why something ducked. -->
+                                <Grid Height="3" Margin="28,7,0,5">
+                                    <Rectangle Fill="{StaticResource MeterTrack}" RadiusX="2" RadiusY="2"/>
+                                    <Rectangle Fill="{StaticResource MeterFill}" RadiusX="2" RadiusY="2"
+                                               HorizontalAlignment="Left" Width="{Binding MeterWidth}"/>
+                                </Grid>
+
+                                <DockPanel Margin="28,0,0,2">
+                                    <TextBlock Text="{Binding UserGainText}" Width="40"
+                                               DockPanel.Dock="Right" TextAlignment="Right"
+                                               Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
+
+                                    <Slider Minimum="0" Maximum="1"
+                                            local:SliderSnap.Points="{x:Static local:SourceRow.SnapPositions}"
+                                            local:SliderSnap.Tolerance="0.012"
+                                            Value="{Binding UserGainPosition, Mode=TwoWay}">
+                                        <Slider.ToolTip>
+                                            <TextBlock Style="{StaticResource TooltipText}"
+                                                       Text="Volume for this app. The scale is finer around 100%, so the centre is easy to hit while every value stays reachable. Above 100% is real boost."/>
+                                        </Slider.ToolTip>
+                                    </Slider>
+                                </DockPanel>
+
+                                <DockPanel Margin="28,0,0,0">
+                                    <CheckBox Content="Never duck" DockPanel.Dock="Left"
+                                              IsChecked="{Binding ExemptFromDucking, Mode=TwoWay}">
+                                        <CheckBox.ToolTip>
+                                            <TextBlock Style="{StaticResource TooltipText}"
+                                                       Text="Keep this app at its level even while the priority app is talking."/>
+                                        </CheckBox.ToolTip>
+                                    </CheckBox>
+
+                                    <!-- This app's own memory window. Advanced only. -->
+                                    <Button Content="{Binding MemoryText}" DockPanel.Dock="Left"
+                                            Visibility="{Binding AppliedVisibility}"
+                                            Margin="10,0,0,0" Cursor="Hand"
+                                            Background="Transparent" BorderThickness="0" Padding="4,0"
+                                            Foreground="{Binding MemoryBrush}"
+                                            Click="CycleMemory_Click">
+                                        <Button.ToolTip>
+                                            <TextBlock Style="{StaticResource TooltipText}"
+                                                       Text="How far back this app's loudness measurement remembers. Click to cycle: auto, then fixed windows. Auto picks from how variable, how consistent and how loud this app is."/>
+                                        </Button.ToolTip>
+                                    </Button>
+
+                                    <Button Content="{Binding EqText}" DockPanel.Dock="Right"
+                                            HorizontalAlignment="Right" Cursor="Hand"
+                                            Background="Transparent" BorderThickness="0" Padding="4,0"
+                                            Foreground="{StaticResource TextSecondary}"
+                                            Click="ResetMeasurement_Click">
+                                        <Button.ToolTip>
+                                            <TextBlock Style="{StaticResource TooltipText}"
+                                                       Text="The automatic loudness correction being applied. Click to forget what this app has learned and measure it again."/>
+                                        </Button.ToolTip>
+                                    </Button>
+                                </DockPanel>
+
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock x:Name="EmptyText" Text="Nothing is playing audio."
+                       Style="{StaticResource Secondary}" Margin="2,2,0,8"
+                       Visibility="Collapsed"/>
+
+            <TextBlock x:Name="BoostWarningText" Style="{StaticResource Secondary}"
+                       TextWrapping="Wrap" Margin="2,0,0,8" Visibility="Collapsed"><Run x:Name="BoostWarningRun"/><Hyperlink x:Name="BoostFixLink" Foreground="#FF50C8FF"><Run x:Name="BoostFixRun"/></Hyperlink></TextBlock>
+
+            <Separator Background="{StaticResource PanelBorder}" Margin="0,2,0,8"/>
+
+            <Expander x:Name="SettingsExpander" Header="Settings" Margin="0,0,0,4">
+            <StackPanel Margin="0,10,0,0">
+
+                <!-- Auto-balance: matches apps to each other. -->
+                <DockPanel Margin="0,0,0,6">
+                    <CheckBox x:Name="EqualizerCheck" Content="Auto-balance loudness"
+                              FontSize="12" VerticalAlignment="Center">
+                        <CheckBox.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="Measures how loud each app actually sounds and evens them out, so a call and a video sit at the same level."/>
+                        </CheckBox.ToolTip>
+                    </CheckBox>
+                    <TextBlock x:Name="EqStatusText" Style="{StaticResource Secondary}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </DockPanel>
+
+                <!-- Advanced only: the numbers behind auto-balance. -->
+                <StackPanel x:Name="EqAdvanced">
+                <DockPanel Margin="16,0,0,4">
+                    <TextBlock Text="Level" Width="70" VerticalAlignment="Center"
+                               Style="{StaticResource Secondary}"/>
+                    <TextBlock x:Name="TargetText" Width="58" DockPanel.Dock="Right"
+                               TextAlignment="Right" Style="{StaticResource Secondary}"
+                               VerticalAlignment="Center"/>
+                    <Slider x:Name="TargetSlider" Minimum="0" Maximum="1"
+                            local:SliderSnap.Points="0.25,0.5,1.0" local:SliderSnap.Tolerance="0.015">
+                        <Slider.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="How loud everything is - this is your Windows volume. Auto-balance makes every app equally loud; this decides how loud that is."/>
+                        </Slider.ToolTip>
+                    </Slider>
+                </DockPanel>
+
+                <DockPanel Margin="16,0,0,4">
+                    <TextBlock Text="Memory" Width="70" VerticalAlignment="Center"
+                               Style="{StaticResource Secondary}"/>
+                    <TextBlock x:Name="MemoryText" Width="58" DockPanel.Dock="Right"
+                               TextAlignment="Right" Style="{StaticResource Secondary}"
+                               VerticalAlignment="Center"/>
+                    <CheckBox x:Name="AutoMemoryCheck" Content="auto" DockPanel.Dock="Right"
+                              Margin="8,0,6,0" VerticalAlignment="Center">
+                        <CheckBox.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="Let each app choose its own memory from how much its loudness varies. Steady material gets a long window, a film or a video that swings from whisper to explosion gets a short one."/>
+                        </CheckBox.ToolTip>
+                    </CheckBox>
+                    <Slider x:Name="MemorySlider" Minimum="10" Maximum="600"
+                            local:SliderSnap.Points="60" local:SliderSnap.Tolerance="8">
+                        <Slider.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="How far back the loudness measurement remembers. Long keeps each app's overall character; short follows a single source as it changes, and short enough starts to sound like compression."/>
+                        </Slider.ToolTip>
+                    </Slider>
+                </DockPanel>
+
+                <DockPanel Margin="16,0,0,4">
+                    <TextBlock Text="Max change" Width="70" VerticalAlignment="Center"
+                               Style="{StaticResource Secondary}"/>
+                    <TextBlock x:Name="MaxCorrectionText" Width="58" DockPanel.Dock="Right"
+                               TextAlignment="Right" Style="{StaticResource Secondary}"
+                               VerticalAlignment="Center"/>
+                    <Slider x:Name="MaxCorrectionSlider" Minimum="0" Maximum="20"
+                            local:SliderSnap.Points="12" local:SliderSnap.Tolerance="0.6">
+                        <Slider.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="How far one app may be corrected. Low balances gently and lets real differences through; high forces everything level."/>
+                        </Slider.ToolTip>
+                    </Slider>
+                </DockPanel>
+
+                <DockPanel Margin="16,0,0,12">
+                    <TextBlock Text="Speed" Width="70" VerticalAlignment="Center"
+                               Style="{StaticResource Secondary}"/>
+                    <TextBlock x:Name="RateText" Width="58" DockPanel.Dock="Right"
+                               TextAlignment="Right" Style="{StaticResource Secondary}"
+                               VerticalAlignment="Center"/>
+                    <Slider x:Name="RateSlider" Minimum="0.25" Maximum="6"
+                            local:SliderSnap.Points="1" local:SliderSnap.Tolerance="0.15">
+                        <Slider.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="How fast corrections move. Above about 3 dB/s you start to hear it working rather than just ending up level."/>
+                        </Slider.ToolTip>
+                    </Slider>
+                </DockPanel>
+                </StackPanel>
+
+                <!-- Ducking: drops everything else while the priority app is audible. -->
+                <DockPanel Margin="0,0,0,6">
+                    <CheckBox x:Name="LimiterCheck" Content="Hold every sound to one level"
+                              FontSize="12" VerticalAlignment="Center">
+                        <CheckBox.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="A limiter inside the audio path. Unlike volume control, it acts on individual sounds - so a gunshot cannot get through louder than everything else. Needs the LoudMax plugin."/>
+                        </CheckBox.ToolTip>
+                    </CheckBox>
+                    <TextBlock x:Name="LimiterStatusText" Style="{StaticResource Secondary}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </DockPanel>
+
+                <!-- Volume after levelling. Same scale as the app sliders: finer near 100%,
+                     snaps there, up to 200%. -->
+                <DockPanel Margin="16,0,0,10">
+                    <TextBlock Text="Volume" Width="70" VerticalAlignment="Center"
+                               Style="{StaticResource Secondary}"/>
+                    <TextBlock x:Name="LevellingOutputText" Width="58" DockPanel.Dock="Right"
+                               TextAlignment="Right" Style="{StaticResource Secondary}"
+                               VerticalAlignment="Center"/>
+                    <Slider x:Name="LevellingOutputSlider" Minimum="0" Maximum="1"
+                            local:SliderSnap.Points="{x:Static local:SourceRow.SnapPositions}"
+                            local:SliderSnap.Tolerance="0.012">
+                        <Slider.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="Volume of the levelled sound, like an app's own slider but for everything. 100% is unchanged; above it is a real boost, with a safety limiter so it cannot crackle."/>
+                        </Slider.ToolTip>
+                    </Slider>
+                </DockPanel>
+
+                <DockPanel Margin="0,0,0,6">
+                    <CheckBox x:Name="DuckingCheck" Content="Duck others for priority"
+                              FontSize="12" VerticalAlignment="Center">
+                        <CheckBox.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="While the starred app is actually making sound, everything else drops. Nothing is ducked until an app is starred."/>
+                        </CheckBox.ToolTip>
+                    </CheckBox>
+                    <TextBlock x:Name="DuckStatusText" Style="{StaticResource Secondary}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </DockPanel>
+
+                <!-- Simple mode: ducking as a plain percentage rather than decibels. -->
+                <DockPanel x:Name="DuckSimple" Margin="16,0,0,4">
+                    <TextBlock Text="Turn down" Width="70" VerticalAlignment="Center"
+                               Style="{StaticResource Secondary}"/>
+                    <TextBlock x:Name="DuckPercentText" Width="58" DockPanel.Dock="Right"
+                               TextAlignment="Right" Style="{StaticResource Secondary}"
+                               VerticalAlignment="Center"/>
+                    <Slider x:Name="DuckPercentSlider" Minimum="0" Maximum="100"
+                            local:SliderSnap.Points="50" local:SliderSnap.Tolerance="2">
+                        <Slider.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="How much quieter everything else gets while the starred app is making sound. 50% is half as loud; 100% silences them."/>
+                        </Slider.ToolTip>
+                    </Slider>
+                </DockPanel>
+
+                <!-- Advanced only: the ducking envelope. -->
+                <StackPanel x:Name="DuckAdvanced">
+                <DockPanel Margin="16,0,0,4">
+                    <TextBlock Text="Depth" Width="70" VerticalAlignment="Center"
+                               Style="{StaticResource Secondary}"/>
+                    <TextBlock x:Name="DuckDepthText" Width="58" DockPanel.Dock="Right"
+                               TextAlignment="Right" Style="{StaticResource Secondary}"
+                               VerticalAlignment="Center"/>
+                    <Slider x:Name="DuckDepthSlider" Minimum="-40" Maximum="0"
+                            local:SliderSnap.Points="-6,0" local:SliderSnap.Tolerance="0.8">
+                        <Slider.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="How far everything else drops. -6 dB is about half as loud."/>
+                        </Slider.ToolTip>
+                    </Slider>
+                </DockPanel>
+
+                <DockPanel Margin="16,0,0,4">
+                    <TextBlock Text="Hold" Width="70" VerticalAlignment="Center"
+                               Style="{StaticResource Secondary}"/>
+                    <TextBlock x:Name="HoldText" Width="58" DockPanel.Dock="Right"
+                               TextAlignment="Right" Style="{StaticResource Secondary}"
+                               VerticalAlignment="Center"/>
+                    <Slider x:Name="HoldSlider" Minimum="100" Maximum="1200"
+                            local:SliderSnap.Points="350" local:SliderSnap.Tolerance="20">
+                        <Slider.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="How long ducking stays engaged after the priority app goes quiet. Bridges the gaps between words; below about 150 ms it starts to stutter."/>
+                        </Slider.ToolTip>
+                    </Slider>
+                </DockPanel>
+                </StackPanel>
+
+            </StackPanel>
+            </Expander>
+
+            <Separator Background="{StaticResource PanelBorder}" Margin="0,4,0,10"/>
+
+            <Button x:Name="CalibrateButton" Content="Calibrate preferred loudness"
+                    Padding="10,6" Margin="0,0,0,10" HorizontalAlignment="Stretch">
+                <Button.ToolTip>
+                    <TextBlock Style="{StaticResource TooltipText}"
+                               Text="Plays a reference tone and finds the volume you actually like, by bracketing between too loud and too quiet. Sets the auto-balance level to match."/>
+                </Button.ToolTip>
+            </Button>
+
+            <DockPanel>
+                <CheckBox x:Name="StartupCheck" Content="Start with Windows"
+                          VerticalAlignment="Center"/>
+                <CheckBox x:Name="AdvancedCheck" Content="Advanced" Margin="14,0,0,0"
+                          VerticalAlignment="Center">
+                    <CheckBox.ToolTip>
+                        <TextBlock Style="{StaticResource TooltipText}"
+                                   Text="Show the numbers behind auto-balance and ducking. Off, both features run on their defaults and choose their own settings."/>
+                    </CheckBox.ToolTip>
+                </CheckBox>
+                <Button x:Name="BypassButton" Content="Bypass" DockPanel.Dock="Right"
+                        HorizontalAlignment="Right" Padding="14,4">
+                    <Button.ToolTip>
+                        <TextBlock Style="{StaticResource TooltipText}"
+                                   Text="Stop all processing and put every app back to the volume it had."/>
+                    </Button.ToolTip>
+                </Button>
+            </DockPanel>
+
+        </StackPanel>
+        </ScrollViewer>
+    </Border>
+</Window>

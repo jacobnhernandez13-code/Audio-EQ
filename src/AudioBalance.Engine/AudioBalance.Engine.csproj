@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      net8.0-windows because every API in this assembly is Windows-only. The
+      Windows-specific target framework is what lets the analyzer confirm that at
+      compile time instead of at run time on a user's machine.
+    -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+
+    <!--
+      Deliberately no PackageReference entries. The interop layer is hand-written
+      (see Interop/CoreAudio.cs for the reasoning), so this assembly has no
+      third-party dependencies at all.
+    -->
+  </PropertyGroup>
+
+</Project>

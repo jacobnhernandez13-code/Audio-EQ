@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>AudioBalance.App</RootNamespace>
+    <AssemblyName>AudioBalance</AssemblyName>
+
+    <UseWPF>true</UseWPF>
+
+    <!--
+      WinForms is enabled purely for NotifyIcon. WPF has no tray icon of its own, and the
+      usual answer is a NuGet package wrapping exactly this class. Since the rest of the
+      solution has no third-party dependencies, using the framework's own NotifyIcon
+      keeps it that way - the interop between the two UI stacks is one icon and one menu.
+    -->
+    <UseWindowsForms>true</UseWindowsForms>
+
+    <!-- The version lives in Directory.Build.props, shared with the engine and the installer. -->
+    <Description>Per-application volume, boost, auto-balance and ducking for Windows.</Description>
+
+    <!--
+      English resources only. WPF and WinForms ship their framework strings in thirteen
+      other languages, each a folder of its own, and a self-contained publish copies all
+      of them. The program has no translated text of its own, so they are dead weight in
+      the installer.
+    -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!--
+    A stopgap for Smart App Control, and it should be read as one.
+
+    Smart App Control judges every unsigned file by its exact contents and blocks the ones
+    it is not confident about. There is no way to ask it why, and no way to appeal. What
+    can be done is to build the file again with one harmless difference in it, which makes
+    it a different file that gets judged afresh. "installer\build.ps1 -Salt 2" stamps the
+    given text into this assembly as a metadata attribute and nothing else changes.
+
+    It is here because on 25 November 2026 it was the only way to produce an installed
+    copy that would start. It is not a fix. The fix is a code-signing certificate, at
+    which point this property should be deleted.
+  -->
+  <ItemGroup Condition="'$(BuildSalt)' != ''">
+    <AssemblyMetadata Include="BuildSalt" Value="$(BuildSalt)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AudioBalance.Engine\AudioBalance.Engine.csproj" />
+  </ItemGroup>
+
+</Project>

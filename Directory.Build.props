@@ -1,0 +1,48 @@
+<Project>
+  <!--
+    Shared by every project in the solution.
+
+    TWO VERSION NUMBERS, ON PURPOSE.
+
+    <Version> is the RELEASE version. The installer uses it. Raise it for every new
+    installer: Windows Installer only replaces an installed copy when it goes up.
+
+    The three below it are what gets stamped INSIDE the files, and they are pinned. That
+    looks odd and it is deliberate. Windows' Smart App Control judges every unsigned file
+    separately, by its exact contents, and blocks the ones it is not confident about -
+    three of the six release builds made on the day this was written. A version number
+    stamped into a file changes its contents. So when 1.0.0 became 1.0.1, AudioBalance.exe
+    and both DLLs all became "new" files, were all judged again, and the .exe - whose code
+    had not changed by a single byte - was blocked. Pinning what is stamped inside means a
+    file only counts as new when its code actually changed, so each release puts as few
+    files in front of that judgement as possible. AudioBalance.exe in particular is the
+    same launcher every time and should never change again.
+
+    IncludeSourceRevisionInInformationalVersion is off for the same reason: in a git
+    repository the build otherwise stamps the commit id into every file, which would make
+    every file new on every commit.
+
+    The proper fix is to sign the program. Until then, this.
+  -->
+  <PropertyGroup>
+    <Version>1.0.2</Version>
+
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <!--
+      And keep git out of the build altogether. With these on (the default), the debug
+      symbols record which commit they were built from, and each DLL carries a checksum
+      of its symbols - so every commit would change every DLL without a line of code
+      changing, which is the same problem again by a less obvious route.
+    -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+
+    <Product>AudioBalance</Product>
+    <Company>AudioBalance</Company>
+    <Copyright>AudioBalance</Copyright>
+  </PropertyGroup>
+</Project>
