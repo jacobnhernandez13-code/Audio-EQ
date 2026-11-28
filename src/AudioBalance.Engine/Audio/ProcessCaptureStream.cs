@@ -243,8 +243,18 @@ internal sealed class ProcessCaptureStream : IDisposable
 
     /// <summary>
     /// Keeps a running answer to "how much of this application's sound is up against its
-    /// own limiter?" - the fraction of recent packets, among those with real sound in
-    /// them, whose peak is at the ceiling.
+    /// own limiter?" - the fraction of recent LOUD packets (those within 12 dB of the
+    /// ceiling) whose peak is on it.
+    ///
+    /// Loud packets only, and that was learned the hard way within an hour of shipping
+    /// 1.0.3. The first version counted every packet within 30 dB of the ceiling. On
+    /// Discord, on the machine this was written for, that read a comfortable 15% - while
+    /// riding had pushed Discord up 23 dB, to the very end of its range, and every word
+    /// was flat against the limiter. The reading was low because the gain had also
+    /// lifted the breaths and pauses between words into "within 30 dB", and there are
+    /// far more of those than there are loud syllables: the more an application was
+    /// over-driven, the more quiet packets diluted the count. Measured against the loud
+    /// packets alone, the same situation reads close to 100%, which is what it is.
     ///
     /// WHY THE EQUALIZER NEEDS IT. This capture hears the application AFTER its limiter
     /// (measured - see EqualizerApoPreamp). So once an application is pushed into the
@@ -269,14 +279,15 @@ internal sealed class ProcessCaptureStream : IDisposable
             return;
         }
 
-        // Packets more than 30 dB under the ceiling are pauses and background, and say
-        // nothing about how hard the sound itself is being driven.
-        if (rawPeak < ceiling * 0.03f) return;
+        // Only packets within 12 dB of the ceiling are asked the question. See above for
+        // what counting the quieter ones did.
+        if (rawPeak < ceiling * 0.25f) return;
 
-        // Within half a decibel of the ceiling counts as on it. About two seconds of
-        // actual sound to turn over, at the usual ten-millisecond packet.
+        // Within half a decibel of the ceiling counts as on it. About half a second of
+        // loud sound to turn over, at the usual ten-millisecond packet - quick enough to
+        // stop riding before it has pushed far past the point of no return.
         float hit = rawPeak >= ceiling * 0.944f ? 1f : 0f;
-        _ceilingFraction += (hit - _ceilingFraction) * 0.005f;
+        _ceilingFraction += (hit - _ceilingFraction) * 0.02f;
         _source.CeilingFraction = _ceilingFraction;
     }
 

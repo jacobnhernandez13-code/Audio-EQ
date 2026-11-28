@@ -208,8 +208,28 @@ ceiling first. The ceiling rises with the highest volume slider, so an applicati
 
 **One thing it forced.** Because the meter now hears each application after its limiter,
 turning an application up stops making it measure louder once it is on the ceiling. Left
-alone, riding would read that as "still too quiet" and climb to its limit. So riding no
-longer turns an application up once half of its sound is on the ceiling.
+alone, riding reads that as "still too quiet" and climbs to the end of its range. So each
+capture keeps count of how much of the application's LOUD sound (packets within 12 dB of
+the ceiling) is on the ceiling, and riding obeys two rules from it:
+
+- at four fifths or more, the application is not turned up any further;
+- at 95% or more, with the loudness not asking for a cut, it is eased back at 3 dB a
+  second until it is under that again.
+
+Four fifths is a lot on purpose. The ceiling is a peak level and the target is a
+loudness, and a voice has peaks far above its loudness, so for a voice to be as loud as a
+piece of music most of its syllables have to lean on the ceiling.
+
+**What went wrong in 1.0.3**, which shipped with only the first rule and a different
+count. It counted every packet within 30 dB of the ceiling and stopped at one half. On
+the machine this was written for, within the hour, Discord was at +23 dB - the end of
+riding's range - with every word flat against its limiter, while the count read 15%. The
+gain had lifted the breaths and pauses between words into "within 30 dB", and there are
+far more of those than loud syllables: the more an application was over-driven, the
+lower the count went. It was found by reading the debug log of the installed program on
+real applications; the tone rig could not have shown it, because a steady tone has no
+quiet packets to dilute anything. Counting only loud packets, and the second rule, are
+1.0.4.
 
 **Measured result** (`tools/LevellingProbe/run.ps1`, which runs the real engine against
 two tone players and reads the output; both runs with the same build, only this switched):
@@ -478,6 +498,15 @@ look-ahead experiment, and a setting that was stored and never read.
   it plays alone than when something else is playing over it.
 - **The per-application limiter is per stream, not per program.** A program that opens
   several streams has each one limited separately, and they then add up.
+- **A slider move or a duck on a voice-like application can take a second or two to land
+  in full while levelling is on.** Such an application leans on its own limiter (4.4), so
+  the first few decibels of a cut are made back by the limiter until riding has followed.
+  Expected from how it works; not yet timed.
+- **Riding can run out of lift.** It has 24 dB. On 28 Nov 2026 Minecraft measured about
+  -41 LUFS at its own full volume and wanted 25 to 26.
+- **The 1.0.4 riding rules have only been watched on Minecraft**, where they correctly did
+  nothing (6 to 38% of its loud sound on the ceiling). Nobody was talking on Discord, the
+  application that showed the 1.0.3 fault, between the fix and this being written.
 - **A boosted or a turned-down application is held less tightly by its own limiter**
   than the loudest one, because there is one ceiling for all of them and it follows the
   highest slider.

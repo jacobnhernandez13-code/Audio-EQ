@@ -218,16 +218,37 @@ internal sealed class Equalizer
             }
 
             double difference = desiredDb - currentDb;
-            if (Math.Abs(difference) < DeadZoneDb) continue;
 
-            // Already up against its own limiter: do not turn it up any further.
+            // Flat against its own limiter, and the loudness is not asking for a cut:
+            // ease it back out.
             //
             // With levelling on, each application has a limiter of its own and is measured
-            // after it. Past the point where most of its sound is on that ceiling, more
-            // volume cannot make it measure louder - the limiter takes it straight back -
-            // so the loudness would go on reading "too quiet" for ever and the gain would
-            // climb to its limit, flattening the application and lifting its background
-            // noise for nothing. Half of its sound on the ceiling is as loud as it gets.
+            // after it. Once nearly all of its loud sound is on that ceiling, extra volume
+            // buys nothing - the limiter takes it straight back - yet the loudness can
+            // still read "about right" or "too quiet", so nothing else would ever bring
+            // the gain down again. It gets there honestly: riding turns a quiet passage
+            // up, and then something loud and spiky starts. Left there, the application
+            // stays crushed, its background noise stays lifted, and its slider and ducking
+            // have to fight through the surplus before they are heard.
+            //
+            // Slowly, because this is tidying up rather than correcting something audible.
+            if (source.CeilingFraction >= CeilingReleaseFraction && difference > -DeadZoneDb)
+            {
+                double eased = Math.Max(LevelDb - MaxCorrectionDb,
+                    currentDb - CeilingReleaseDbPerSecond * elapsedSeconds);
+                source.EqualizationGain = (float)DbToLinear(eased);
+                continue;
+            }
+
+            if (Math.Abs(difference) < DeadZoneDb) continue;
+
+            // Mostly against its own limiter: do not turn it up any further.
+            //
+            // The same fact from the other side. Past this point more volume cannot make
+            // it measure louder, so the loudness would go on reading "too quiet" for ever
+            // and the gain would climb to the end of its range. In 1.0.3 that is exactly
+            // what happened to Discord - see ProcessCaptureStream.TrackCeiling for why the
+            // check that was meant to prevent it did not fire.
             //
             // Turning DOWN is never blocked, so an application that arrives too hot still
             // comes back out of the limiter by the ordinary route.
@@ -306,10 +327,26 @@ internal sealed class Equalizer
     public double SteadyActivityThreshold { get; set; } = 0.7;
 
     /// <summary>
-    /// The share of an application's sound that may sit on its own limiter before it is
-    /// no longer turned up. See the check in Update. Only ever non-zero with levelling on.
+    /// The share of an application's LOUD sound that may sit on its own limiter before it
+    /// is no longer turned up. See the checks in Update. Only non-zero with levelling on.
+    ///
+    /// Four fifths, which is deliberately a lot. The limiter's ceiling is a peak level
+    /// and the target is a loudness, and speech has peaks far above its loudness - so for
+    /// a voice to be as LOUD as a piece of music, most of its syllables have to be
+    /// leaning on the ceiling. Stopping earlier would leave every voice a few decibels
+    /// under everything else, which is the opposite of what levelling is for.
     /// </summary>
-    public float CeilingHoldFraction { get; set; } = 0.5f;
+    public float CeilingHoldFraction { get; set; } = 0.8f;
+
+    /// <summary>
+    /// Above this share, the application is flat against its limiter and is eased back
+    /// until it is not. Between this and the hold fraction it is neither turned up nor
+    /// eased back, which is the gap that stops the two rules chasing each other.
+    /// </summary>
+    public float CeilingReleaseFraction { get; set; } = 0.95f;
+
+    /// <summary>How fast an application is eased back off its limiter, dB per second.</summary>
+    public double CeilingReleaseDbPerSecond { get; set; } = 3.0;
 
     private static double LinearToDb(double linear) =>
         linear <= 0.0001 ? -80.0 : 20.0 * Math.Log10(linear);
