@@ -114,6 +114,13 @@ public sealed class AudioSource
     /// </summary>
     public double QuietLufs { get; internal set; } = double.NegativeInfinity;
 
+    /// <summary>
+    /// How much of this app's recent sound is up against its own limiter, 0 to 1. Zero
+    /// when levelling is off. The equalizer stops turning an app up once this is high,
+    /// because past that point more volume only flattens it - see ProcessCaptureStream.
+    /// </summary>
+    public float CeilingFraction { get; internal set; }
+
     /// <summary>What kind of application this looks like. Used only to seed defaults.</summary>
     public AppCategory Category { get; internal set; }
 

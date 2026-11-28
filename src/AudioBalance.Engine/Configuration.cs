@@ -127,6 +127,17 @@ public sealed class Configuration
     public bool BalanceSystemSounds { get; set; } = true;
 
     /// <summary>
+    /// Whether levelling also puts a limiter on each application's own stream, so one
+    /// application's loud sound cannot push the others down.
+    ///
+    /// On, and there is no control for it in the panel - there is no reason to want the
+    /// fault back. It is a setting at all for two reasons: it let the fix be measured
+    /// against the old behaviour with nothing else changed, and it is a way out, by
+    /// editing this file, if the pre-mix stage ever misbehaves with some sound driver.
+    /// </summary>
+    public bool PerAppLimiter { get; set; } = true;
+
+    /// <summary>
     /// Hold every sound to a ceiling, using a limiter inside the audio path.
     ///
     /// The only mechanism here that can act on an individual sound rather than on an

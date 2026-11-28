@@ -22,6 +22,7 @@ works: sliders to 100%, auto-balance by cutting, ducking.
 
 Click the tray icon.
 
+- **Master** - the bar at the top. It is the Windows volume: how loud everything is.
 - **Slider per application** - 0 to 200%. Snaps at 25, 50, 100, 125 and 150%.
 - **Star** - makes that application the priority; everything else ducks while it is
   making sound.

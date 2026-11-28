@@ -320,6 +320,65 @@ internal sealed class EqualizerApoPreamp
     /// <summary>True while the engine is bypassed: no limiter, nothing but the preamp.</summary>
     public bool Suspended { get; set; }
 
+    // ---- Per-application limiter ----------------------------------------------------
+    //
+    // THE PROBLEM. The levelling limiter works on the finished mix. A limiter turns the
+    // whole signal down for as long as any part of it is too loud - so one loud sound in
+    // one application turned EVERY application down with it. Heard as: a bang in the game
+    // and the music or the call drops out for a moment. Nothing was ducking; it is simply
+    // what a limiter on a mix does.
+    //
+    // THE FIX. Equalizer APO runs in two places: once on the finished mix ("post-mix",
+    // where everything of ours lived until now) and once on each application's own stream
+    // before mixing ("pre-mix"). A limiter placed pre-mix is a separate limiter per
+    // application, so a bang in the game is caught inside the game's stream and nothing
+    // else is touched.
+    //
+    // WHAT WAS MEASURED BEFORE BUILDING IT (28 Nov 2026, a 1 kHz tone at -12 dBFS with a
+    // pre-mix limiter, at 100% and at 25% application volume):
+    //
+    //   - Output loudness was identical at both volumes. So Windows applies an
+    //     application's volume BEFORE the pre-mix stage, not after.
+    //   - The per-application capture read the limited level, not the tone's own level.
+    //     So the loudness meters hear each application AFTER its pre-mix stage.
+    //
+    // The first result decides the whole design. It means there is no per-application
+    // volume control after a pre-mix limiter: if every application were simply pinned to
+    // the ceiling there (the obvious version of this fix), the sliders, ducking and
+    // auto-balance would all stop doing anything, because the limiter would undo them.
+    //
+    // So the pre-mix limiter is NOT used to lift anything. It has no gain of its own - it
+    // is a ceiling and nothing else - and the ceiling sits a fixed distance above the
+    // level every application is being held to. Below it an application's volume works
+    // exactly as before; only the part of a sound that overshoots is caught. The lifting
+    // of quiet sounds is still done where it was, on the mix.
+    //
+    // Being gain-neutral also makes it safe: a stream that Windows does not pass through
+    // the pre-mix stage (raw or exclusive-mode audio) is simply not caught, instead of
+    // coming out at the wrong level.
+
+    private double _appCeilingDb = double.NaN;
+
+    /// <summary>
+    /// Sets the level no single application's stream may exceed, in dBFS as that stream
+    /// is at the pre-mix stage (after its Windows volume). Only written while levelling;
+    /// the engine works out the number - see AudioEngine.ApplyGainsLocked.
+    /// </summary>
+    public void SetAppCeilingDb(double ceilingDb)
+    {
+        // Not-a-number means "no per-application limiter". Half a decibel of change is
+        // not worth a reload of Equalizer APO's configuration, and no change is worth
+        // nothing at all - this is called on every tick.
+        bool unchanged = double.IsNaN(ceilingDb)
+            ? double.IsNaN(_appCeilingDb)
+            : !double.IsNaN(_appCeilingDb) && Math.Abs(ceilingDb - _appCeilingDb) < 0.5;
+
+        if (unchanged) return;
+
+        _appCeilingDb = ceilingDb;
+        Refresh();
+    }
+
     // Strength and Ceiling used to be exposed here. Both are gone: the ceiling belongs at
     // 0 dB and nowhere else, since lowering it makes the output quieter without making it
     // more even - and how loud things are is the master volume's job.
@@ -431,9 +490,37 @@ internal sealed class EqualizerApoPreamp
             // Nothing but a flat fragment unless Equalizer APO is on the device in use.
             if (!_onDevice) gainDb = 0.0;
 
-            text.AppendLine($"Preamp: {gainDb.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} dB");
+            string? plugin = limiting ? FindLimiterPlugin() : null;
+            var invariant = System.Globalization.CultureInfo.InvariantCulture;
 
-            if (limiting && FindLimiterPlugin() is string plugin)
+            if (plugin is not null && !double.IsNaN(_appCeilingDb))
+            {
+                // One limiter per application, before mixing. See the Per-application
+                // limiter section above for why, and for why it has no gain of its own.
+                //
+                // LoudMax cannot be asked for "a ceiling at -34 dB" directly: both of its
+                // controls stop at -30. Threshold and output both at -30 is a limiter at
+                // exactly -30 dBFS with no make-up gain, and a preamp either side of it
+                // slides that ceiling to wherever it is wanted while cancelling out for
+                // everything underneath.
+                double shift = -30.0 - _appCeilingDb;
+                string bottom = Normalise(-30.0);
+
+                text.AppendLine("Stage: pre-mix");
+                if (Math.Abs(shift) > 0.05) text.AppendLine($"Preamp: {shift.ToString("0.0", invariant)} dB");
+                text.AppendLine($"VSTPlugin: Library \"{plugin}\" Thresh {bottom} Output {bottom}");
+                if (Math.Abs(shift) > 0.05) text.AppendLine($"Preamp: {(-shift).ToString("0.0", invariant)} dB");
+            }
+
+            // Everything below is for the finished mix on the way to the speakers, and is
+            // now said so. Left unsaid, Equalizer APO applies a configuration to its
+            // capture stage as well - which would put our preamp and limiter on a
+            // microphone, if Equalizer APO were ever enabled for one.
+            if (plugin is not null) text.AppendLine("Stage: post-mix");
+
+            text.AppendLine($"Preamp: {gainDb.ToString("0.0", invariant)} dB");
+
+            if (plugin is not null)
             {
                 // Fixed settings, no controls.
                 //
@@ -480,6 +567,11 @@ internal sealed class EqualizerApoPreamp
                     string top = Normalise(0.0);
                     text.AppendLine($"VSTPlugin: Library \"{plugin}\" Thresh {top} Output {top}");
                 }
+
+                // Hand the stage selection back the way it was found. This file is
+                // included from the user's own configuration, and anything they add after
+                // the Include should behave as if we had never changed it.
+                text.AppendLine("Stage: post-mix capture");
             }
 
             File.WriteAllText(path, text.ToString());
@@ -509,6 +601,8 @@ internal sealed class EqualizerApoPreamp
     /// <summary>Rewrites the fragment so limiter changes take effect immediately.</summary>
     public void Refresh()
     {
+        if (_configDirectory is null) return;
+
         double current = double.IsNaN(_currentDb) ? 0.0 : _currentDb;
         WriteFragment(current);
     }

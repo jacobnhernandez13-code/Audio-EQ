@@ -11,3 +11,6 @@ installer/out/
 *.user
 *.suo
 .vs/
+
+# Test rig output: builds, generated tones, measurements.
+tools/LevellingProbe/out/

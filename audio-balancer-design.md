@@ -43,17 +43,20 @@ depends on Equalizer APO (section 5).
 ## 3. How sound flows
 
 ```
- application A --[Windows volume A]--+
- application B --[Windows volume B]--+--> Windows mixer --> Equalizer APO --> master volume --> ears
- application C --[Windows volume C]--+                      |
-        |                                                   +-- Preamp        (boost)
-        | (copy, measurement only)                          +-- LoudMax       (levelling)
-        v                                                   +-- trim Preamp   (calibrated loudness)
-   loudness meter                                           |
-        |                                                   v
-        +--> auto-balance, ducking, riding          output meter (copy, measurement only)
-                    |                                       |
-                    +--> writes the Windows volumes         +--> steers the trim
+ application A --[Windows volume A]--[own limiter*]--+
+ application B --[Windows volume B]--[own limiter*]--+--> Windows mixer --> Equalizer APO --> master volume --> ears
+ application C --[Windows volume C]--[own limiter*]--+                      |
+        |                                                                   +-- Preamp        (boost)
+        | (copy, measurement only,                                          +-- LoudMax       (levelling)
+        |  taken after the limiter)                                         +-- trim Preamp   (calibrated loudness)
+        v                                                                   |
+   loudness meter                                                           v
+        |                                                           output meter (copy, measurement only)
+        +--> auto-balance, ducking, riding                                  |
+                    |                                                       +--> steers the trim
+                    +--> writes the Windows volumes
+
+ * only while levelling is on. Also Equalizer APO, in its "pre-mix" stage - see 4.4.
 ```
 
 Two kinds of measurement, both taken from copies that are never played back:
@@ -61,7 +64,9 @@ Two kinds of measurement, both taken from copies that are never played back:
 - **Per application**, by process loopback capture. This is what auto-balance, ducking
   and riding work from. It is captured AFTER the application's Windows volume, so the
   volume we applied is divided back out before measuring - otherwise the program would
-  measure its own correction and walk every application to silence.
+  measure its own correction and walk every application to silence. It is also captured
+  after the application's own limiter (measured on 28 Nov 2026, see 4.4), so an overshoot
+  is measured as it is heard rather than as the application sent it.
 - **The whole output**, by loopback of the output device. This is after Equalizer APO and
   before the master volume, both verified by experiment: a -10 dB change in Equalizer APO
   moved the reading 9.5 dB, and dropping the master volume from 32% to 8% moved it 0.2 dB.
@@ -108,7 +113,10 @@ long for music - and can be pinned per application with the memory button.
 There is deliberately no loudness target to set. There used to be one, in LUFS, alongside
 the Windows volume, and the two multiplied: changing either changed how loud things were,
 so neither meant anything on its own. Now balancing makes applications EQUAL, and how loud
-"equal" is is simply the Windows volume. The panel's Level slider is the Windows volume.
+"equal" is is simply the Windows volume. The **Master** bar at the top of the panel is the
+Windows volume. (Until 1.0.3 it was a slider called Level under Settings, shown only in
+Advanced mode. It was moved, not copied: it is the control used most, and two sliders
+for one value is one more thing to wonder about.)
 
 ### 4.3 Priority ducking
 
@@ -152,6 +160,82 @@ gradually. The "Volume" slider under the levelling checkbox offsets that target.
 
 The honest cost of levelling this hard: music loses punch, and quiet scenes come up with
 their background noise. That is inherent in making everything the same volume.
+
+#### A limiter for each application (added in 1.0.3)
+
+**The fault.** With levelling on and ducking off, a loud sound in one application made
+the others drop out for a moment. Nothing was ducking them. LoudMax works on the finished
+mix, and a limiter can only turn its whole input down: when the game's bang arrived 12 dB
+over everything else, LoudMax turned the mix down 12 dB to fit it, and the music and the
+call went down 12 dB with it.
+
+**The fix.** Equalizer APO runs twice: on the finished mix ("post-mix", where everything
+of ours used to live) and on each application's own stream before mixing ("pre-mix"). A
+second LoudMax in the pre-mix stage is a separate limiter per application. The bang is
+caught inside the game's stream, and the mix limiter never sees it.
+
+**What had to be measured first**, because nothing documents it. A 1 kHz tone at
+-12 dBFS, a limiter in the pre-mix stage, the tone's application at 100% and then 25%:
+
+| | 100% volume | 25% volume |
+|---|---|---|
+| Without the limiter: application / output | -12.3 / -37.3 | -24.3 / -49.1 |
+| With it: application / output | -0.4 / -25.3 | -0.4 / -25.3 |
+
+Two facts come out of that. Windows applies an application's volume BEFORE the pre-mix
+stage (the limiter undid the volume change completely). And the per-application capture
+is taken AFTER it (it read the limited level).
+
+**Why it is not the obvious design.** The obvious design is to give each application a
+full-strength limiter and pin every one of them to the ceiling on its own. That would
+remove the fault entirely. It would also remove the sliders, ducking and auto-balance:
+with the volume applied before the limiter, turning an application down just feeds its
+limiter less, and the limiter makes it straight back up. There is no per-application
+volume after that point to use instead.
+
+So the per-application limiter does not lift anything. It has no gain of its own - it is
+a ceiling and nothing else - set 8 dB above the level every application is being held
+to. Underneath it an application's volume works exactly as before. The lifting of quiet
+sounds is still done on the mix, where it was. Being gain-neutral also means a stream
+Windows does not send through the pre-mix stage (raw or exclusive-mode audio) is merely
+not caught, rather than coming out at the wrong level.
+
+**Why 8 dB.** It is a peak ceiling over a loudness target, and ordinary speech and music
+have peaks 8 to 14 dB above their loudness. Higher, and a bang gets through and the fault
+is back. Lower, and ordinary sound cannot reach the target because its own peaks hit the
+ceiling first. The ceiling rises with the highest volume slider, so an application set to
+150% is not flattened back to 100%.
+
+**One thing it forced.** Because the meter now hears each application after its limiter,
+turning an application up stops making it measure louder once it is on the ceiling. Left
+alone, riding would read that as "still too quiet" and climb to its limit. So riding no
+longer turns an application up once half of its sound is on the ceiling.
+
+**Measured result** (`tools/LevellingProbe/run.ps1`, which runs the real engine against
+two tone players and reads the output; both runs with the same build, only this switched):
+application B a steady tone, application A a quiet tone with a 200 ms burst 20 dB louder
+every 6 seconds.
+
+| | B pushed down by A's burst |
+|---|---|
+| Mix limiter only (before) | 12.2 dB, every burst |
+| With the per-application limiter | 5.0 dB |
+
+5 dB is the worst case, not the typical one. Steady tones have peaks only 3 dB above
+their loudness, which leaves the burst 5 dB of room under an 8 dB ceiling. Speech, games
+and most music already have their ordinary peaks at the ceiling, so a burst adds little
+or nothing on top.
+
+That last part is half measured. With 1.0.3 installed and Discord, Minecraft and Photos
+playing, the debug log showed each one's loudest sample at exactly -32.0 dBFS - the
+ceiling - so all three do pass through the pre-mix stage, and their ordinary peaks are
+already on it (Minecraft for about 31% of its sound, Discord about 10%). What has not
+been measured on real programmes is the push-down itself; the rig can only separate two
+tones.
+
+It costs one more pass through LoudMax, so about a millisecond more look-ahead. It can
+be switched off with `"PerAppLimiter": false` in `config.json`; there is no control for
+it in the panel because there is no reason to want the fault back.
 
 ### 4.5 Calibration
 
@@ -303,6 +387,7 @@ through Explorer (`explorer.exe <path to the shortcut>`) rather than directly.
 | Pink noise as the calibration signal | Unpleasant to listen to. Replaced by a short musical phrase |
 | Strength and Ceiling sliders for the limiter | Neither had a second sensible setting. Ceiling only made things quieter; Strength only half-disabled the feature |
 | A 5-second riding memory, and a preamp that followed demand | Followed the audio too closely and rewrote Equalizer APO's settings ten times a second; audible as the level jumping around |
+| A full-strength limiter on each application, pinning each to the ceiling by itself | Not built. Windows applies an application's volume before the per-application stage, so the limiter would undo every slider, duck and balance correction. See 4.4 |
 
 ## 9. The November 2026 audit
 
@@ -387,5 +472,16 @@ look-ahead experiment, and a setting that was stored and never read.
   update into a new folder (Discord) start a fresh profile each time.
 - **Exclusive-mode audio bypasses Windows' mixer**, and therefore all of this.
 - **Not signed** - see Smart App Control above.
-- **The audit's fixes to levelling (5, 6, 7, 12) are not yet confirmed by ear.** They
-  could not be exercised until Equalizer APO is re-attached to the headphones.
+- **With levelling on, two applications playing at once still share one mix limiter.**
+  Loud sounds no longer push other applications down by much (4.4), but the lifting of
+  quiet detail is done on the mix: an application's quietest sounds come up further when
+  it plays alone than when something else is playing over it.
+- **The per-application limiter is per stream, not per program.** A program that opens
+  several streams has each one limited separately, and they then add up.
+- **A boosted or a turned-down application is held less tightly by its own limiter**
+  than the loudest one, because there is one ceiling for all of them and it follows the
+  highest slider.
+- **The audit's fixes to levelling (5, 6, 7, 12) are not yet confirmed by ear.** Equalizer
+  APO is attached again, and the 28 November test rig exercised two of them in passing -
+  riding lifted an application 23.5 dB (6), and applications were measured correctly at
+  10% applied volume (5). Nobody has yet listened for them specifically.

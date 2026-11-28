@@ -220,6 +220,19 @@ internal sealed class Equalizer
             double difference = desiredDb - currentDb;
             if (Math.Abs(difference) < DeadZoneDb) continue;
 
+            // Already up against its own limiter: do not turn it up any further.
+            //
+            // With levelling on, each application has a limiter of its own and is measured
+            // after it. Past the point where most of its sound is on that ceiling, more
+            // volume cannot make it measure louder - the limiter takes it straight back -
+            // so the loudness would go on reading "too quiet" for ever and the gain would
+            // climb to its limit, flattening the application and lifting its background
+            // noise for nothing. Half of its sound on the ceiling is as loud as it gets.
+            //
+            // Turning DOWN is never blocked, so an application that arrives too hot still
+            // comes back out of the limiter by the ordinary route.
+            if (difference > 0 && source.CeilingFraction >= CeilingHoldFraction) continue;
+
             double step = Math.Clamp(difference, -MaxStepFor(difference, elapsedSeconds),
                                                   MaxStepFor(difference, elapsedSeconds));
 
@@ -291,6 +304,12 @@ internal sealed class Equalizer
     /// come and go, like conversation and gameplay.
     /// </summary>
     public double SteadyActivityThreshold { get; set; } = 0.7;
+
+    /// <summary>
+    /// The share of an application's sound that may sit on its own limiter before it is
+    /// no longer turned up. See the check in Update. Only ever non-zero with levelling on.
+    /// </summary>
+    public float CeilingHoldFraction { get; set; } = 0.5f;
 
     private static double LinearToDb(double linear) =>
         linear <= 0.0001 ? -80.0 : 20.0 * Math.Log10(linear);

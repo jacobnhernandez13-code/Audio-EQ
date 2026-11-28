@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A test rig, not part of the product and not in the solution.
+
+    It compiles the engine's source files straight into itself instead of referencing
+    the engine's assembly. The engine keeps nearly everything internal, and this needs
+    the internals (the capture and COM interop) to measure the output - compiling the
+    sources in gets them without loosening the engine's own visibility for a tool.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\src\AudioBalance.Engine\**\*.cs"
+             Exclude="..\..\src\AudioBalance.Engine\bin\**;..\..\src\AudioBalance.Engine\obj\**" />
+  </ItemGroup>
+
+</Project>

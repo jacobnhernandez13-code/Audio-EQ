@@ -30,14 +30,19 @@ public partial class PopupWindow : Window
 
         DuckDepthSlider.Value = _engine.DuckDepthDb;
         HoldSlider.Value = _engine.DuckHoldSeconds * 1000.0;
-        // Level IS the Windows master volume.
+        // The Master bar IS the Windows master volume.
         //
         // There were two loudness controls - a balance target in LUFS and the system
         // volume - and they multiplied. Changing either changed how loud things were, so
         // neither meant anything alone, and calibrating one was invalidated by the other.
         // Now auto-balance makes apps equally loud at a fixed internal target, and exactly
         // one control decides how loud that is: the volume Windows already has.
-        TargetSlider.Value = _engine.MasterVolume;
+        //
+        // It lived under Settings as "Level", visible only in Advanced mode. It is the
+        // most-used control in the panel, so it moved to the top, above the applications,
+        // where it is always on screen. Moved rather than copied: two sliders for one
+        // value is one more thing to wonder about.
+        MasterSlider.Value = _engine.MasterVolume;
         MemorySlider.Value = _engine.EqMemorySeconds;
         AutoMemoryCheck.IsChecked = _engine.EqAutoMemory;
         MaxCorrectionSlider.Value = _engine.EqMaxCorrectionDb;
@@ -92,9 +97,9 @@ public partial class PopupWindow : Window
             UpdateSettingsText();
         };
 
-        TargetSlider.ValueChanged += (_, _) =>
+        MasterSlider.ValueChanged += (_, _) =>
         {
-            if (!_loading) _engine.MasterVolume = (float)TargetSlider.Value;
+            if (!_loading) _engine.MasterVolume = (float)MasterSlider.Value;
             UpdateSettingsText();
         };
 
@@ -142,7 +147,7 @@ public partial class PopupWindow : Window
             // Calibration sets the master volume, which is now the Level, and resets the
             // levelling Volume to 100%.
             _loading = true;
-            TargetSlider.Value = _engine.MasterVolume;
+            MasterSlider.Value = _engine.MasterVolume;
             LevellingOutputSlider.Value = SourceRow.GainToPosition(_engine.LevellingOutputGain);
             _loading = false;
             UpdateSettingsText();
@@ -615,7 +620,7 @@ public partial class PopupWindow : Window
     {
         DuckDepthText.Text = $"{DuckDepthSlider.Value:0} dB";
         HoldText.Text = $"{HoldSlider.Value:0} ms";
-        TargetText.Text = $"{TargetSlider.Value * 100:0}%";
+        MasterText.Text = $"{MasterSlider.Value * 100:0}%";
         // Automatic memory owns the value, so the slider is greyed out and the readout
         // shows what was actually chosen rather than the now-ignored manual setting.
         bool auto = _engine.EqAutoMemory;
@@ -731,13 +736,13 @@ public partial class PopupWindow : Window
         // Follow the Windows volume when it is changed elsewhere - media keys, the
         // system flyout - but never while the user is dragging this slider, or the write
         // and the read fight each other mid-gesture.
-        if (!TargetSlider.IsMouseCaptureWithin && !TargetSlider.IsKeyboardFocusWithin)
+        if (!MasterSlider.IsMouseCaptureWithin && !MasterSlider.IsKeyboardFocusWithin)
         {
             float master = _engine.MasterVolume;
-            if (Math.Abs(master - TargetSlider.Value) > 0.01)
+            if (Math.Abs(master - MasterSlider.Value) > 0.01)
             {
                 _loading = true;
-                TargetSlider.Value = master;
+                MasterSlider.Value = master;
                 _loading = false;
             }
         }

@@ -43,11 +43,14 @@ namespace AudioBalance.Engine;
 ///    moves each application's volume over seconds; the LoudMax limiter, inside
 ///    Equalizer APO, catches individual sounds in milliseconds. See the Passage riding
 ///    section below.
+///  - A LIMITER PER APPLICATION, also inside Equalizer APO but before mixing, so one
+///    application's loud sound cannot push the others down. See the Per-application
+///    limiter section below.
 ///  - OUTPUT TRIM. A loopback meter on the final output steers a gain after the limiter
 ///    so levelled audio lands on the loudness approved in calibration. See the Output
 ///    loudness controller section below.
 ///
-/// All three depend on Equalizer APO being attached to the output device in use. When it
+/// All of these depend on Equalizer APO being attached to the output device in use. When it
 /// is not, they switch off and the program is exactly the direct line described above.
 /// </summary>
 public sealed class AudioEngine : IDisposable
@@ -155,9 +158,11 @@ public sealed class AudioEngine : IDisposable
     /// themselves, which is why it can do in principle what four attempts at
     /// volume-based levelling could only approximate.
     ///
-    /// It applies to the final mix rather than per application. That is the right
-    /// division: per-app balance decides how loud each source sits relative to the
-    /// others, and the limiter stops anything from that mix exceeding the ceiling.
+    /// The levelling itself is done on the final mix: per-app balance decides how loud
+    /// each source sits relative to the others, and the limiter holds that mix to one
+    /// level. It also has a second, smaller limiter on each application's own stream,
+    /// added later, so that one application's loud sound is caught before it reaches the
+    /// mix and cannot push the others down - see the Per-application limiter section.
     /// </summary>
     public bool LimiterEnabled
     {
@@ -1166,7 +1171,8 @@ public sealed class AudioEngine : IDisposable
             ? "-" : $"{_outputSource.IntegratedLufs:0.0}";
         Log.Debug($"output: measured={output} LUFS target={OutputTargetLufs:0.0} " +
                   $"correction={_outputCorrectionDb:+0.0;-0.0}dB levelling={_config.LimiterEnabled} " +
-                  $"riding={PassageRiding} boost={_preamp.IsAvailable} master={MasterVolume:P0}");
+                  $"riding={PassageRiding} boost={_preamp.IsAvailable} master={MasterVolume:P0} " +
+                  $"appceiling={(double.IsNaN(_appCeilingDb) ? "-" : $"{_appCeilingDb:0}dBFS")}");
 
         foreach (AudioSource source in _sources.Values)
         {
@@ -1182,10 +1188,23 @@ public sealed class AudioEngine : IDisposable
             string actual = _sessions.TryGetVolume(source.CurrentProcessId, out float windows)
                 ? $"{windows:P0}" : "?";
 
+            // The loudest raw sample in the last ten seconds, to read against the ceiling
+            // above: at it means the application's limiter is catching things, well under
+            // means it has nothing to catch, and well OVER means the stream is not going
+            // through the pre-mix stage at all (or the application has several streams,
+            // which are limited one by one and then add up).
+            string raw = "-";
+            if (_meters.TryGetValue(source.ExecutablePath, out ProcessCaptureStream? meter))
+            {
+                float rawPeak = meter.TakeRawPeak();
+                if (rawPeak > 0.00001f) raw = $"{20 * Math.Log10(rawPeak):0.0}dBFS";
+            }
+
             Log.Debug($"state {source.DisplayName}: metered={source.IsMetered} " +
                       $"settled={source.MeasurementSettled} loud={loud} quiet={quiet} " +
                       $"int={integrated} range={source.LoudnessRangeLu:0.0} " +
                       $"eq={eqDb:+0.0;-0.0}dB applied={source.AppliedGain:P0} windows={actual} " +
+                      $"rawpeak={raw} onceiling={source.CeilingFraction:P0} " +
                       $"pids={string.Join(",", source.ProcessIds)}");
         }
     }
@@ -1423,6 +1442,7 @@ public sealed class AudioEngine : IDisposable
 
         double boostDb = _preamp.IsAvailable ? 20.0 * Math.Log10(deliverable) : 0.0;
         _preamp.SetGainDb(boostDb);
+        UpdateAppCeilingLocked(boostDb);
 
         // With the preamp making up the difference, dividing through by the delivered
         // boost is what keeps every other application sounding exactly as it did.
@@ -1470,6 +1490,81 @@ public sealed class AudioEngine : IDisposable
         // chime at 100% is louder than anything actually being listened to, which is
         // exactly the complaint this program exists to fix.
         ApplySystemSoundsLevelLocked();
+    }
+
+    // ---- Per-application limiter ----------------------------------------------------
+    //
+    // The limiter that does the levelling works on the finished mix, and a limiter on a
+    // mix turns everything down together: one loud sound in one application pushed every
+    // other application down with it for as long as it lasted. So while levelling is on,
+    // each application also gets a limiter of its own, before mixing, that stops its
+    // overshoots inside its own stream. EqualizerApoPreamp has the full account, including
+    // the measurements that shaped it; this part only decides where the ceiling goes.
+
+    /// <summary>
+    /// How far above the level every application is held to its own limiter sits, in dB.
+    ///
+    /// It is a peak ceiling over a loudness target, and those are different things:
+    /// ordinary speech and music have peaks 8 to 14 dB above their loudness. So this is a
+    /// trade with a wrong answer on each side.
+    ///
+    ///  - Too high, and it does nothing: a bang 15 dB over the rest gets through whole,
+    ///    the mix limiter turns everything down by 15 dB to fit it, and the other
+    ///    applications drop out - the fault this exists to fix.
+    ///  - Too low, and ordinary sound cannot reach the target at all, because its own
+    ///    peaks hit the ceiling first. The equalizer then keeps pushing against a limiter
+    ///    that keeps taking it back.
+    ///
+    /// 8 dB is under the peaks of anything dynamic, so every overshoot is caught, and
+    /// leaves a loud burst only about 4 dB of loudness above everything else - which is
+    /// the most the other applications can now be pushed down by. The equalizer's own
+    /// check (CeilingHoldFraction) covers material too spiky to reach the target under it.
+    /// </summary>
+    private const double AppHeadroomDb = 8.0;
+
+    private double _appCeilingDb = double.NaN;
+
+    /// <summary>
+    /// Places the per-application ceiling, in the terms the pre-mix stage sees.
+    ///
+    /// That stage sees each stream AFTER its Windows volume (measured), and while riding
+    /// every application's volume has already been divided by the fixed preamp. So an
+    /// application sitting on target is at the reference loudness minus the preamp there,
+    /// and the ceiling goes AppHeadroomDb above that.
+    ///
+    /// It also rises with the highest volume slider. A slider above 100% asks for that
+    /// application to be louder than the rest, and a ceiling left where it was would
+    /// simply flatten the extra away again; raised by the same amount, the boosted
+    /// application keeps its headroom and the others are no worse off than before.
+    ///
+    /// Rounded to a whole decibel, so dragging a slider rewrites Equalizer APO's file a
+    /// handful of times rather than continuously.
+    /// </summary>
+    private void UpdateAppCeilingLocked(double boostDb)
+    {
+        if (!PassageRiding || !_config.PerAppLimiter)
+        {
+            ProcessCaptureStream.AppCeiling = 0f;
+            _appCeilingDb = double.NaN;
+            _preamp.SetAppCeilingDb(double.NaN);
+            return;
+        }
+
+        double loudestSlider = 1.0;
+        foreach (AudioSource source in _sources.Values)
+        {
+            if (!source.Excluded && source.UserGain > loudestSlider) loudestSlider = source.UserGain;
+        }
+
+        double ceilingDb = Math.Round(
+            Equalizer.ReferenceLufs + AppHeadroomDb + 20.0 * Math.Log10(loudestSlider) - boostDb);
+
+        if (ceilingDb != _appCeilingDb)
+            Log.Debug($"Per-application ceiling -> {ceilingDb:0} dBFS at the pre-mix stage.");
+
+        _appCeilingDb = ceilingDb;
+        _preamp.SetAppCeilingDb(ceilingDb);
+        ProcessCaptureStream.AppCeiling = (float)Math.Pow(10.0, ceilingDb / 20.0);
     }
 
     /// <summary>Applications whose next volume write must happen even if the level is unchanged.</summary>

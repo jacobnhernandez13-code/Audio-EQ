@@ -36,6 +36,25 @@
                            VerticalAlignment="Center"/>
             </DockPanel>
 
+            <!-- Master volume: the Windows volume itself, above everything else. Same look
+                 as an application's row, so it reads as "the row for all of them". -->
+            <Border Background="#26282C" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                <DockPanel>
+                    <TextBlock Text="Master" FontWeight="SemiBold" Width="52"
+                               DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="MasterText" Width="40" DockPanel.Dock="Right"
+                               TextAlignment="Right" Style="{StaticResource Secondary}"
+                               VerticalAlignment="Center"/>
+                    <Slider x:Name="MasterSlider" Minimum="0" Maximum="1" VerticalAlignment="Center"
+                            local:SliderSnap.Points="0.25,0.5,1.0" local:SliderSnap.Tolerance="0.015">
+                        <Slider.ToolTip>
+                            <TextBlock Style="{StaticResource TooltipText}"
+                                       Text="How loud everything is - this is your Windows volume, the same one the volume keys move. Auto-balance and levelling make things equally loud; this decides how loud that is."/>
+                        </Slider.ToolTip>
+                    </Slider>
+                </DockPanel>
+            </Border>
+
             <!-- One row per application making sound. -->
             <ItemsControl x:Name="SourceList">
                 <ItemsControl.ItemTemplate>
@@ -162,21 +181,8 @@
 
                 <!-- Advanced only: the numbers behind auto-balance. -->
                 <StackPanel x:Name="EqAdvanced">
-                <DockPanel Margin="16,0,0,4">
-                    <TextBlock Text="Level" Width="70" VerticalAlignment="Center"
-                               Style="{StaticResource Secondary}"/>
-                    <TextBlock x:Name="TargetText" Width="58" DockPanel.Dock="Right"
-                               TextAlignment="Right" Style="{StaticResource Secondary}"
-                               VerticalAlignment="Center"/>
-                    <Slider x:Name="TargetSlider" Minimum="0" Maximum="1"
-                            local:SliderSnap.Points="0.25,0.5,1.0" local:SliderSnap.Tolerance="0.015">
-                        <Slider.ToolTip>
-                            <TextBlock Style="{StaticResource TooltipText}"
-                                       Text="How loud everything is - this is your Windows volume. Auto-balance makes every app equally loud; this decides how loud that is."/>
-                        </Slider.ToolTip>
-                    </Slider>
-                </DockPanel>
-
+                <!-- The Level slider that used to be first here was the Windows master
+                     volume. It is now the Master bar at the top of the panel. -->
                 <DockPanel Margin="16,0,0,4">
                     <TextBlock Text="Memory" Width="70" VerticalAlignment="Center"
                                Style="{StaticResource Secondary}"/>

@@ -209,6 +209,77 @@ internal sealed class ProcessCaptureStream : IDisposable
     /// </summary>
     private const float MinimumMeasurableGain = 0.001f;
 
+    /// <summary>
+    /// The per-application limiter's ceiling, linear, as it is at the point this capture
+    /// taps the stream. Zero when there is no such limiter (levelling off).
+    ///
+    /// Shared by every capture because there is only one ceiling - Equalizer APO runs the
+    /// same configuration for every application's stream. Set by the engine whenever it
+    /// writes the ceiling.
+    /// </summary>
+    public static float AppCeiling
+    {
+        get => Volatile.Read(ref _appCeiling);
+        set => Volatile.Write(ref _appCeiling, value);
+    }
+
+    private static float _appCeiling;
+
+    private float _ceilingFraction;
+    private float _rawPeakMax;
+
+    /// <summary>
+    /// Loudest raw sample seen since this was last asked, linear, exactly as captured -
+    /// not corrected for the application's volume. For the diagnostic log: beside the
+    /// ceiling it shows whether an application is being caught by its limiter, sitting
+    /// under it, or - if it reads well above - not passing through it at all.
+    /// </summary>
+    public float TakeRawPeak()
+    {
+        float peak = _rawPeakMax;
+        _rawPeakMax = 0f;
+        return peak;
+    }
+
+    /// <summary>
+    /// Keeps a running answer to "how much of this application's sound is up against its
+    /// own limiter?" - the fraction of recent packets, among those with real sound in
+    /// them, whose peak is at the ceiling.
+    ///
+    /// WHY THE EQUALIZER NEEDS IT. This capture hears the application AFTER its limiter
+    /// (measured - see EqualizerApoPreamp). So once an application is pushed into the
+    /// ceiling, turning it up further no longer makes it measure louder: the limiter takes
+    /// back whatever was added. An equalizer that only looks at loudness would read that
+    /// as "still too quiet" and keep turning it up, all the way to its limit, flattening
+    /// the application completely and dragging its background noise up with it. This
+    /// fraction is how it can tell "too quiet" from "already at the ceiling".
+    ///
+    /// A smoothed fraction rather than the last packet, because one peak touching the
+    /// ceiling is normal and wanted - that is the limiter doing its job on a loud moment.
+    /// </summary>
+    private void TrackCeiling(float rawPeak)
+    {
+        if (rawPeak > _rawPeakMax) _rawPeakMax = rawPeak;
+
+        float ceiling = AppCeiling;
+        if (ceiling <= 0f)
+        {
+            _ceilingFraction = 0f;
+            _source.CeilingFraction = 0f;
+            return;
+        }
+
+        // Packets more than 30 dB under the ceiling are pauses and background, and say
+        // nothing about how hard the sound itself is being driven.
+        if (rawPeak < ceiling * 0.03f) return;
+
+        // Within half a decibel of the ceiling counts as on it. About two seconds of
+        // actual sound to turn over, at the usual ten-millisecond packet.
+        float hit = rawPeak >= ceiling * 0.944f ? 1f : 0f;
+        _ceilingFraction += (hit - _ceilingFraction) * 0.005f;
+        _source.CeilingFraction = _ceilingFraction;
+    }
+
     private void DrainPackets(float[] scratch)
     {
         while (_running)
@@ -258,6 +329,11 @@ internal sealed class ProcessCaptureStream : IDisposable
                 // Windows volume drops its captured loudness by the same amount, so what
                 // arrives here is the app's audio *after* our own gain has been applied.
                 //
+                // And after Equalizer APO's pre-mix stage, also verified: with a limiter
+                // there, this read the limited level. While levelling is on that stage
+                // holds the per-application limiter, so an overshoot is measured as it is
+                // heard - already caught - rather than as the application sent it.
+                //
                 // That has to be undone before measuring, or the equalizer feeds on its
                 // own output: it turns an app down, measures it quieter, turns it down
                 // again, and walks it to silence over a few minutes. Dividing the gain
@@ -272,6 +348,8 @@ internal sealed class ProcessCaptureStream : IDisposable
                     float magnitude = Math.Abs(scratch[i]);
                     if (magnitude > peak) peak = magnitude;
                 }
+
+                if (!_endpointLoopback) TrackCeiling(peak);
 
                 // Report the native peak too, so "is this app making sound" does not
                 // change meaning just because the app is currently turned down.
