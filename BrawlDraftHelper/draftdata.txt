@@ -1,0 +1,156 @@
+# =====================================================================
+#  Brawl Draft Helper data file
+#  Edit this each season (Menu > Update Data > Open my data file), or host
+#  it online (e.g. a GitHub Gist "raw" link) and use "Download & use".
+#  Lines starting with # are ignored. Names are not case sensitive and
+#  ignore spaces/punctuation ("Mr. P" = "mrp").
+#
+#  version  <text>
+#  brawlers <Rarity> | <Class> | Name, Name, ...
+#  alias    short, names = Real Name          (extra things you can type)
+#  group    name = Brawler, Brawler, ...      (use as @name in counter lines)
+#  counter  A, B, @group > X, Y, @group       (left side beats right side)
+#  mode     Mode | good classes | strong picks
+#  tier     S|A|B|C|D | names                 (current meta)
+#  free     names                             (free to pick this season)
+#  bush     names                             (bush control specialists)
+#  map      Mode | Map | traits (open, walls, bushes) | ranked | best: names
+#
+#  New brawlers are added automatically from the official list (Brawlify)
+#  when you're online, with their real class and rarity.
+# =====================================================================
+version 2026-12 seed (check in game; update via Menu > Update Data)
+
+# ---------------------------------------------------------- brawlers
+brawlers Starting   | Damage Dealer | Shelly
+brawlers Rare       | Damage Dealer | Nita, Colt
+brawlers Rare       | Tank          | Bull, El Primo, Rosa
+brawlers Rare       | Marksman      | Brock
+brawlers Rare       | Artillery     | Barley
+brawlers Rare       | Support       | Poco
+brawlers Super Rare | Controller    | Jessie, Penny
+brawlers Super Rare | Artillery     | Dynamike, Tick
+brawlers Super Rare | Damage Dealer | 8-Bit, Rico, Carl
+brawlers Super Rare | Tank          | Darryl, Jacky
+brawlers Super Rare | Support       | Gus
+brawlers Epic       | Controller    | Bo, Emz, Gale
+brawlers Epic       | Assassin      | Stu, Edgar, Sam, Shade
+brawlers Epic       | Marksman      | Piper, Bea, Nani, Bonnie, Belle, Mandy, Maisie, Angelo
+brawlers Epic       | Support       | Pam, Berry
+brawlers Epic       | Tank          | Frank, Bibi, Ash, Hank
+brawlers Epic       | Damage Dealer | Griff, Colette, Lola, Pearl
+brawlers Epic       | Artillery     | Grom, Larry & Lawrie
+brawlers Mythic     | Assassin      | Mortis, Buzz, Fang, Mico, Melodie, Lily
+brawlers Mythic     | Damage Dealer | Tara, Eve, R-T, Clancy, Moe
+brawlers Mythic     | Support       | Gene, Max, Byron, Ruffs, Gray, Doug, Jae-Yong
+brawlers Mythic     | Controller    | Mr. P, Squeak, Lou, Otis, Willow, Chuck, Charlie
+brawlers Mythic     | Artillery     | Sprout, Juju
+brawlers Mythic     | Marksman      | Janet
+brawlers Mythic     | Tank          | Buster
+brawlers Legendary  | Damage Dealer | Spike, Surge, Chester
+brawlers Legendary  | Assassin      | Crow, Leon, Cordelius, Kenji
+brawlers Legendary  | Controller    | Sandy, Amber
+brawlers Legendary  | Tank          | Meg, Draco
+brawlers Legendary  | Support       | Kit
+brawlers Ultra Legendary | Assassin | Kaze
+
+alias lnl, larry, lawrie = Larry & Lawrie
+alias primo, ep = El Primo
+alias 8bit, bit = 8-Bit
+alias rt = R-T
+alias mrp = Mr. P
+alias jae, jy = Jae-Yong
+
+# ---------------------------------------------------------- counters
+group throwers = Barley, Dynamike, Tick, Sprout, Grom, Larry & Lawrie, Juju
+group snipers  = Piper, Brock, Belle, Mandy, Angelo, Bea, Nani, Janet, Bonnie, Maisie, Byron
+group divers   = Mortis, Edgar, Crow, Leon, Mico, Kenji, Fang, Buzz, Sam, Stu, Cordelius, Melodie, Lily, Shade, Kaze
+group tanks    = Bull, El Primo, Rosa, Darryl, Frank, Bibi, Jacky, Ash, Hank, Buster, Meg, Draco
+group antitank = Shelly, Colette, Spike, Emz, Surge, Lou
+group antidive = Gale, Otis, Gene, Charlie, Emz, Shelly, Buster, Bull, Jacky
+group healers  = Byron, Poco, Pam, Berry, Gene, Doug, Kit, Max, Gus, Jae-Yong
+
+counter @divers > @throwers, @snipers
+counter @snipers > @throwers
+counter @antitank > @tanks
+counter @antidive > @divers
+counter @throwers > Bull, El Primo, Rosa, Jacky, Frank, Ash, Darryl, Hank, Doug
+counter Buster > Piper, Belle, Mandy, Angelo, Brock, Bea, Janet, Rico, Colt, Nani
+counter Kit > Piper, Belle, Mandy, Angelo, Byron, Brock, Barley
+counter Crow > @healers
+counter Bea, Colette > Frank, Hank, Rosa, Meg
+counter Squeak, Sandy, Amber > Bull, El Primo, Rosa, Darryl, Jacky
+
+# ---------------------------------------------------------- modes
+mode Gem Grab   | Controller, Support, Damage Dealer | Gene, Tara, Max, Sandy, Pam, Poco, Byron, Lou, Otis, Gray, Doug, Gus, Rico, Emz, Penny, Amber, Kit, Jae-Yong
+mode Brawl Ball | Tank, Assassin, Damage Dealer      | Bibi, Frank, Mortis, Max, Fang, Gale, Shelly, El Primo, Rosa, Bull, Buzz, Doug, Draco, Kenji, Moe, Edgar, Meg, Kaze
+mode Heist      | Damage Dealer, Artillery, Assassin | Colt, Bull, Brock, Darryl, Nita, Barley, Dynamike, Rico, Jessie, 8-Bit, Colette, Spike, Lola, Pearl, Edgar
+mode Bounty     | Marksman, Controller               | Piper, Belle, Mandy, Angelo, Brock, Bea, Nani, Byron, Janet, Bonnie, Maisie, Tick, Rico, Colt, Gray
+mode Hot Zone   | Controller, Tank, Artillery, Damage Dealer | Emz, Sandy, Sprout, Barley, Tick, Lou, Amber, Squeak, Spike, Jessie, Penny, Bo, Otis, Charlie, Gale, Chuck, Rosa, Doug, Juju
+mode Knockout   | Marksman, Artillery, Controller    | Piper, Belle, Mandy, Angelo, Byron, Janet, Tick, Dynamike, Grom, Bonnie, Maisie, Sprout, Willow, Larry & Lawrie, Nani
+
+# ---------------------------------------------------------- meta
+# Seed list: brawlers that have stayed strong in ranked. Replace it with the
+# current season's tier list (S = best). Unrated brawlers count as neutral.
+tier S | Kenji, Juju, Moe, Draco, Kaze, Lily, Melodie, Byron, Gene
+tier A | Max, Gray, Sandy, Mandy, Piper, Belle, Angelo, Fang, Mico, Clancy, Charlie, Otis, Spike, Amber, Buzz, Bibi, Frank, Jae-Yong
+tier B | Tara, Poco, Pam, Emz, Lou, Gale, Squeak, Tick, Sprout, Barley, Bea, Nani, Janet, Maisie, Doug, Kit, Edgar, Rosa, Meg, Hank, Cordelius, Willow, Chester, Pearl
+bush Tara, Bo, Rosa, Leon, Sandy
+
+# Free to pick in Ranked this season (reported for December 2026 - check in game).
+# These count as "maxed" for you. Names that aren't in the list yet are matched
+# once the official brawler list loads.
+free Rey, Ruby
+
+# ---------------------------------------------------------- maps
+# "ranked" = in the ranked pool (last known; edit each season). Ranked maps are listed first.
+map Gem Grab   | Hard Rock Mine     | walls, bushes | ranked
+map Gem Grab   | Crystal Arcade     | walls | ranked
+map Gem Grab   | Double Swoosh      | walls | ranked
+map Gem Grab   | Gem Fort           | walls, bushes
+map Gem Grab   | Undermine          | walls
+map Gem Grab   | Open Space         | open
+map Gem Grab   | Deathcap Trap
+map Gem Grab   | Rustic Arcade
+map Gem Grab   | Lilygear Lake
+map Gem Grab   | Local Restaurants
+map Gem Grab   | Storage Sector
+
+map Brawl Ball | Center Stage       | walls | ranked
+map Brawl Ball | Pinball Dreams     | walls | ranked
+map Brawl Ball | Triple Dribble     | bushes | ranked
+map Brawl Ball | Sneaky Fields      | bushes | ranked
+map Brawl Ball | Backyard Bowl      | walls
+map Brawl Ball | Super Beach        | open
+map Brawl Ball | Beach Ball         | open
+map Brawl Ball | Pinhole Punt
+map Brawl Ball | Sunny Soccer
+map Brawl Ball | Spiraling Out
+
+map Heist      | Hot Potato         | walls | ranked
+map Heist      | Kaboom Canyon      | walls | ranked
+map Heist      | Safe Zone          | open | ranked
+map Heist      | Bridge Too Far     | walls
+map Heist      | Pit Stop
+map Heist      | Plain Text
+
+map Bounty     | Snake Prairie      | bushes | ranked
+map Bounty     | Shooting Star      | open | ranked
+map Bounty     | Hideout            | walls, bushes | ranked
+map Bounty     | Layer Cake         | walls | ranked
+map Bounty     | Dry Season         | open
+map Bounty     | No Excuses
+
+map Hot Zone   | Dueling Beetles    | walls, bushes | ranked
+map Hot Zone   | Open Business      | open | ranked
+map Hot Zone   | Ring Of Fire       | open | ranked
+map Hot Zone   | Parallel Plays     | walls | ranked
+map Hot Zone   | Open Zone          | open
+
+map Knockout   | Out In The Open    | open | ranked
+map Knockout   | Belles Rock        | walls | ranked
+map Knockout   | Goldarm Gulch      | walls | ranked
+map Knockout   | New Perspective    | ranked
+map Knockout   | Flaring Phoenix    | walls, bushes | ranked
+map Knockout   | Deep End
+map Knockout   | New Horizons       | open
