@@ -14,3 +14,8 @@ installer/out/
 
 # Test rig output: builds, generated tones, measurements.
 tools/LevellingProbe/out/
+
+# macOS port
+macos/.build/
+macos/build/
+macos/.swiftpm/

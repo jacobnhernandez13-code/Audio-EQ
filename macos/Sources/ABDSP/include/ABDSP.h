@@ -121,6 +121,10 @@ OSStatus ab_ioproc(AudioObjectID device,
                    AudioBufferList *output_data,
                    const AudioTimeStamp *output_time,
                    void *client_data);
+
+/// ab_ioproc, typed as Core Audio's AudioDeviceIOProc, so Swift can hand it to
+/// AudioDeviceCreateIOProcID without depending on how pointer nullability is imported.
+AudioDeviceIOProc ab_ioproc_pointer(void);
 #endif
 
 #ifdef __cplusplus

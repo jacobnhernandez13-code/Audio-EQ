@@ -6,6 +6,9 @@ priority ducking, and levelling that holds every sound to one volume.
 
 The audio never passes through the program, so it adds no delay.
 
+**On a Mac?** There is a macOS port in [`macos/`](macos/README.md): a menu-bar program
+with the same features, for macOS 14.2 and later. It needs nothing else installed.
+
 ## Install
 
 Run `installer\out\AudioBalance-<version>.msi`. It installs for the current user only,
@@ -54,6 +57,8 @@ Start it with `--debug` and read `%APPDATA%\AudioBalance\engine.log`. Every ten 
 it writes what each application measured and what volume it was given.
 
 ## More
+
+`macos/README.md` - the macOS port: how to build it, and how and why it differs.
 
 `audio-balancer-design.md` - how it works, why it is built this way, what was tried and
 dropped, and what is known not to work.

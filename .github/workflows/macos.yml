@@ -1,0 +1,39 @@
+name: macOS port
+
+# Builds and tests the macOS port (macos/) on a Mac. Runs only when something in it changes.
+on:
+  push:
+    paths: ["macos/**", ".github/workflows/macos.yml"]
+  pull_request:
+    paths: ["macos/**", ".github/workflows/macos.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Real-time mixer tests (C)
+        run: make -C macos/Tests/dsp CC=clang
+
+      - name: Build
+        working-directory: macos
+        run: swift build -c release
+
+      - name: Core tests (Swift)
+        working-directory: macos
+        run: swift test
+
+      - name: App bundle
+        run: macos/scripts/build-app.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AudioBalance-macOS
+          path: macos/build/*.zip

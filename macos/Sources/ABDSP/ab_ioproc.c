@@ -66,4 +66,9 @@ OSStatus ab_ioproc(AudioObjectID device,
     return noErr;
 }
 
+AudioDeviceIOProc ab_ioproc_pointer(void)
+{
+    return ab_ioproc;
+}
+
 #endif
