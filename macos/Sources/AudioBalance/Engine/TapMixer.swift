@@ -128,7 +128,7 @@ final class TapMixer {
     // ---- Taps -----------------------------------------------------------------------------
 
     private func createTap(for member: Member) throws -> Tap {
-        let description = CATapDescription(stereoMixdownOfProcesses: member.processes.map { NSNumber(value: $0) })
+        let description = CATapDescription(stereoMixdownOfProcesses: member.processes)
         description.uuid = UUID()
         description.name = "AudioBalance: \(member.name)"
         description.isPrivate = true
@@ -137,7 +137,7 @@ final class TapMixer {
         // is only silenced while our I/O is running, so every rebuild of the aggregate (an
         // application starting or quitting) let a burst through at its raw level - the
         // kind of jump this program exists to stop. Muted, a rebuild is a short gap.
-        description.muteBehavior = .muted
+        description.muteBehavior = CATapMuteBehavior.muted
 
         var tapID: AudioObjectID = .unknown
         try check(AudioHardwareCreateProcessTap(description, &tapID), "Creating a tap for \(member.name)")
