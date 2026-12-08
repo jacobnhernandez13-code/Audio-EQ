@@ -50,21 +50,22 @@ public class BrawlDraftHelper extends JFrame
     static final String APP_VERSION = "2.0";
     static final File HOME = new File(System.getProperty("user.home"), ".brawldrafthelper");
 
-    // ---- theme
-    static final Color BG = new Color(0x141833);
-    static final Color PANEL = new Color(0x1B2046);
-    static final Color CARD = new Color(0x252B5C);
-    static final Color CARD_HI = new Color(0x2F3672);
-    static final Color LINE = new Color(0x3A4280);
-    static final Color FIELD = new Color(0x0F1230);
-    static final Color GOLD = new Color(0xFFD34D);
-    static final Color SOFT = new Color(0xA9B0E0);
-    static final Color BLUE = new Color(0x3D7BFF);
-    static final Color RED = new Color(0xE5484D);
-    static final Color PURPLE = new Color(0x8E5BFF);
-    static final Color GREEN = new Color(0x2FBF71);
-    static final Color ORANGE = new Color(0xFF9F1C);
-    static final Color GRAY = new Color(0x3A4070);
+    // ---- theme: dark slate neutrals, one amber accent, muted team colours
+    static final Color BG = new Color(0x0F1218);
+    static final Color PANEL = new Color(0x151A22);
+    static final Color CARD = new Color(0x1B212B);
+    static final Color CARD_HI = new Color(0x242B37);
+    static final Color LINE = new Color(0x2B3341);
+    static final Color FIELD = new Color(0x0B0E13);
+    static final Color TEXT = new Color(0xE6E9F0);
+    static final Color GOLD = new Color(0xE3B341);      // the accent
+    static final Color SOFT = new Color(0x8B95A8);
+    static final Color BLUE = new Color(0x4F7FE0);
+    static final Color RED = new Color(0xD9545F);
+    static final Color PURPLE = new Color(0x8C72E0);
+    static final Color GREEN = new Color(0x3DAE85);
+    static final Color ORANGE = GOLD;
+    static final Color GRAY = new Color(0x2A313D);
 
     static BrawlDraftHelper APP;
 
@@ -307,41 +308,35 @@ public class BrawlDraftHelper extends JFrame
         {
             Graphics2D g = smooth(g0);
             int w = getWidth(), h = getHeight();
-            float r = Math.min(16, h * 0.45f);
-            int lift = press ? 1 : 0;
-            Color c = isEnabled() ? color : GRAY;
-            if (press) c = c.darker();
-            else if (hover && isEnabled()) c = mix(c, Color.WHITE, 0.14f);
+            float r = 10;
+            Color c = isEnabled() ? color : CARD;
+            if (press) c = mix(c, Color.BLACK, 0.18f);
+            else if (hover && isEnabled()) c = mix(c, Color.WHITE, 0.08f);
+            RoundRectangle2D body = new RoundRectangle2D.Float(0.5f, 0.5f, w - 1, h - 2, r, r);
+            g.setColor(new Color(0, 0, 0, 70));
+            g.fill(new RoundRectangle2D.Float(0.5f, 1.5f, w - 1, h - 2, r, r));
+            g.setColor(c);
+            g.fill(body);
+            g.setColor(new Color(255, 255, 255, on ? 0 : 22));
+            g.draw(new Line2D.Float(r / 2, 1, w - r / 2, 1));
+            g.setColor(on ? GOLD : new Color(255, 255, 255, 18));
+            g.setStroke(new BasicStroke(on ? 2f : 1f));
+            g.draw(body);
 
-            g.setColor(new Color(0, 0, 0, 90));
-            g.fill(new RoundRectangle2D.Float(0, 3, w, h - 3, r, r));                 // shadow
-            g.setPaint(new GradientPaint(0, lift, mix(c, Color.WHITE, 0.10f), 0, h - 3, c.darker()));
-            g.fill(new RoundRectangle2D.Float(0, lift, w, h - 3, r, r));
-            g.setPaint(new GradientPaint(0, lift, new Color(255, 255, 255, 55), 0, h / 2f, new Color(255, 255, 255, 0)));
-            g.fill(new RoundRectangle2D.Float(1, lift + 1, w - 2, (h - 3) / 2f, r, r)); // gloss
-            if (on) {
-                g.setColor(GOLD);
-                g.setStroke(new BasicStroke(2.5f));
-                g.draw(new RoundRectangle2D.Float(1.25f, lift + 1.25f, w - 2.5f, h - 5.5f, r, r));
-            }
-
+            boolean light = (c.getRed() * 299 + c.getGreen() * 587 + c.getBlue() * 114) / 1000 > 150;
+            Color fg = !isEnabled() ? new Color(255, 255, 255, 90) : light ? new Color(0x1A1406) : TEXT;
             String t = getText();
-            Color fg = isEnabled() ? getForeground() : new Color(255, 255, 255, 110);
             g.setFont(getFont());
             FontMetrics fm = g.getFontMetrics();
-            int cy = (h - 3) / 2 + lift;
+            int cy = (h - 2) / 2;
+            g.setColor(fg);
             if (sub == null) {
-                int by = cy + (fm.getAscent() - fm.getDescent()) / 2;
-                g.setColor(new Color(0, 0, 0, 80));
-                g.drawString(t, (w - fm.stringWidth(t)) / 2, by + 1);
-                g.setColor(fg);
-                g.drawString(t, (w - fm.stringWidth(t)) / 2, by);
+                g.drawString(t, (w - fm.stringWidth(t)) / 2, cy + (fm.getAscent() - fm.getDescent()) / 2);
             } else {
-                g.setColor(fg);
                 g.drawString(t, (w - fm.stringWidth(t)) / 2, cy - 2);
                 g.setFont(plain(12));
                 FontMetrics f2 = g.getFontMetrics();
-                g.setColor(new Color(255, 255, 255, 190));
+                g.setColor(light ? new Color(0x3A2E10) : SOFT);
                 g.drawString(sub, (w - f2.stringWidth(sub)) / 2, cy + f2.getAscent());
             }
             g.dispose();
@@ -546,28 +541,28 @@ public class BrawlDraftHelper extends JFrame
         protected void paintComponent(Graphics g0)
         {
             Graphics2D g = smooth(g0);
-            g.setColor(new Color(0, 0, 0, 60));
-            g.fill(new RoundRectangle2D.Float(0, 4, getWidth(), getHeight() - 4, 20, 20));
-            g.setColor(alpha(CARD, 235));
-            g.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight() - 4, 20, 20));
+            g.setColor(CARD);
+            g.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 14, 14));
             g.setColor(LINE);
-            g.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 1, getHeight() - 5, 20, 20));
+            g.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 1, getHeight() - 1, 14, 14));
             g.dispose();
         }
     }
 
-    /** Small rounded label, e.g. "Ranked" or "88 brawlers". */
+    /** Small pill: a coloured dot + text, or (for 1-2 characters) a solid coloured number badge. */
     static class Chip extends JLabel
     {
-        Color bg;
+        Color dot;
 
-        Chip(String text, Color bg)
+        Chip(String text, Color dot)
         {
             super(text);
-            this.bg = bg;
+            this.dot = new Color(dot.getRed(), dot.getGreen(), dot.getBlue());
             setFont(font(12));
-            setForeground(Color.WHITE);
-            setBorder(new EmptyBorder(4, 10, 4, 10));
+            setForeground(TEXT);
+            boolean badge = text.length() > 0 && text.length() <= 2;
+            setBorder(badge ? new EmptyBorder(4, 9, 4, 9) : new EmptyBorder(5, 24, 5, 12));
+            if (badge) setForeground(Color.WHITE);
         }
 
         @Override
@@ -575,8 +570,20 @@ public class BrawlDraftHelper extends JFrame
         {
             if (getText() == null || getText().isEmpty()) return;
             Graphics2D g = smooth(g0);
-            g.setColor(bg);
-            g.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), getHeight(), getHeight()));
+            int w = getWidth(), h = getHeight();
+            boolean badge = getText().length() <= 2;
+            RoundRectangle2D pill = new RoundRectangle2D.Float(0.5f, 0.5f, w - 1, h - 1, h, h);
+            if (badge) {
+                g.setColor(dot);
+                g.fill(pill);
+            } else {
+                g.setColor(CARD_HI);
+                g.fill(pill);
+                g.setColor(LINE);
+                g.draw(pill);
+                g.setColor(dot);
+                g.fillOval(10, h / 2 - 4, 8, 8);
+            }
             g.dispose();
             super.paintComponent(g0);
         }
@@ -588,17 +595,86 @@ public class BrawlDraftHelper extends JFrame
         JPanel h = new JPanel(new BorderLayout(16, 0));
         h.setOpaque(false);
         h.setBorder(new EmptyBorder(14, 18, 6, 18));
-        Btn back = button("‹  Menu", GRAY, e -> go("menu"));
+        Btn back = button("‹  Menu", CARD_HI, e -> go("menu"));
         JPanel wrap = new JPanel(new GridBagLayout());
         wrap.setOpaque(false);
         wrap.add(back);
         h.add(wrap, BorderLayout.WEST);
         JPanel t = new JPanel(new GridLayout(2, 1));
         t.setOpaque(false);
-        t.add(label(title, 26, GOLD));
+        t.add(label(title, 24, TEXT));
         t.add(small(subtitle));
         h.add(t, BorderLayout.CENTER);
         return h;
+    }
+
+    /** Panel that always fits the scroll pane's width (so grids shrink instead of being cut off). */
+    static class WidthHolder extends JPanel implements Scrollable
+    {
+        WidthHolder(Component c, Color bg)
+        {
+            super(new BorderLayout());
+            setBackground(bg);
+            add(c, BorderLayout.NORTH);
+        }
+
+        public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        public int getScrollableUnitIncrement(Rectangle r, int o, int d) { return 30; }
+        public int getScrollableBlockIncrement(Rectangle r, int o, int d) { return r.height - 40; }
+        public boolean getScrollableTracksViewportWidth() { return true; }
+        public boolean getScrollableTracksViewportHeight() { return false; }
+    }
+
+    /** Fills a vertical panel with one titled section per class (or one "results" section while searching). */
+    static void fillSections(JPanel holder, List<Brawler> list, boolean grouped, Map<Brawler, ? extends JComponent> tiles, int cols)
+    {
+        holder.removeAll();
+        if (!grouped) {
+            addSection(holder, list.isEmpty() ? "NO MATCHES" : "RESULTS", GOLD, list, tiles, cols);
+        } else {
+            for (Brawler.Role r : Brawler.Role.ORDER) {
+                List<Brawler> l = new ArrayList<>();
+                for (Brawler b : list) if (b.getRole() == r) l.add(b);
+                if (!l.isEmpty()) addSection(holder, r.label.toUpperCase(Locale.ROOT), r.color, l, tiles, cols);
+            }
+        }
+        holder.revalidate();
+        holder.repaint();
+    }
+
+    private static void addSection(JPanel holder, String title, Color c, List<Brawler> l, Map<Brawler, ? extends JComponent> tiles, int cols)
+    {
+        String count = String.valueOf(l.size());
+        JComponent head = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g0)
+            {
+                Graphics2D g = smooth(g0);
+                g.setColor(c);
+                g.fillRoundRect(2, 9, 4, 14, 4, 4);
+                g.setFont(font(12));
+                FontMetrics fm = g.getFontMetrics();
+                g.setColor(TEXT);
+                g.drawString(title, 14, 21);
+                g.setFont(plain(12));
+                g.setColor(SOFT);
+                g.drawString(count, 22 + fm.stringWidth(title), 21);
+                g.setColor(LINE);
+                g.fillRect(36 + fm.stringWidth(title) + g.getFontMetrics().stringWidth(count), 16, getWidth(), 1);
+                g.dispose();
+            }
+        };
+        head.setPreferredSize(new Dimension(100, 30));
+        head.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        head.setAlignmentX(Component.LEFT_ALIGNMENT);
+        holder.add(head);
+        JPanel gp = new JPanel(new GridLayout(0, cols, 6, 6));
+        gp.setOpaque(false);
+        for (Brawler b : l) { JComponent t = tiles.get(b); if (t != null) gp.add(t); }
+        gp.setAlignmentX(Component.LEFT_ALIGNMENT);
+        gp.setMaximumSize(new Dimension(Integer.MAX_VALUE, gp.getPreferredSize().height));
+        holder.add(gp);
+        holder.add(Box.createVerticalStrut(10));
     }
 
     static String read(File f) throws IOException
@@ -656,12 +732,12 @@ public class BrawlDraftHelper extends JFrame
         {
             Graphics2D g = (Graphics2D) g0.create();
             int w = getWidth(), h = getHeight();
-            g.setPaint(new GradientPaint(0, 0, new Color(0x232A66), 0, h, new Color(0x0D1030)));
+            g.setColor(BG);
             g.fillRect(0, 0, w, h);
-            float rad = Math.max(w, h) * 0.55f;
+            float rad = Math.max(w, h) * 0.6f;
             if (rad > 0) {
-                g.setPaint(new RadialGradientPaint(new Point2D.Float(w / 2f, -h * 0.05f), rad, new float[] { 0f, 1f },
-                    new Color[] { new Color(255, 211, 77, 46), new Color(255, 211, 77, 0) }));
+                g.setPaint(new RadialGradientPaint(new Point2D.Float(w / 2f, -h * 0.15f), rad, new float[] { 0f, 1f },
+                    new Color[] { new Color(80, 100, 150, 40), new Color(80, 100, 150, 0) }));
                 g.fillRect(0, 0, w, h);
             }
             g.dispose();
@@ -688,20 +764,18 @@ public class BrawlDraftHelper extends JFrame
                 protected void paintComponent(Graphics g0)
                 {
                     Graphics2D g = smooth(g0);
-                    String a = "BRAWL DRAFT", b = "HELPER";
-                    g.setFont(font(54));
+                    String a = "Brawl Draft Helper";
+                    g.setFont(font(44));
                     FontMetrics fm = g.getFontMetrics();
-                    int x = (getWidth() - fm.stringWidth(a)) / 2;
-                    g.setColor(new Color(0, 0, 0, 120));
-                    g.drawString(a, x + 3, 58);
-                    g.setPaint(new GradientPaint(0, 10, new Color(0xFFE88A), 0, 60, new Color(0xFFB21C)));
-                    g.drawString(a, x, 55);
-                    g.setFont(font(26));
+                    g.setColor(TEXT);
+                    g.drawString(a, (getWidth() - fm.stringWidth(a)) / 2, 52);
+                    g.setColor(GOLD);
+                    g.fillRoundRect(getWidth() / 2 - 28, 70, 56, 3, 3, 3);
+                    g.setFont(font(12));
                     fm = g.getFontMetrics();
-                    String sp = b.replace("", " ").trim();
-                    x = (getWidth() - fm.stringWidth(sp)) / 2;
-                    g.setColor(Color.WHITE);
-                    g.drawString(sp, x, 92);
+                    String b = "R A N K E D   D R A F T   A S S I S T A N T";
+                    g.setColor(SOFT);
+                    g.drawString(b, (getWidth() - fm.stringWidth(b)) / 2, 96);
                     g.dispose();
                 }
             };
@@ -710,20 +784,20 @@ public class BrawlDraftHelper extends JFrame
             title.setMaximumSize(td);
             title.setAlignmentX(CENTER_ALIGNMENT);
             col.add(title);
-            JLabel sub = small("Ranked pick & ban assistant  ·  v" + APP_VERSION);
+            JLabel sub = small("v" + APP_VERSION);
             sub.setAlignmentX(CENTER_ALIGNMENT);
             col.add(sub);
             col.add(Box.createVerticalStrut(28));
 
             col.add(big("START DRAFT", "Type picks as they happen, get the best counter-picks", ORANGE, 72, () -> go("draft")));
             col.add(Box.createVerticalStrut(12));
-            col.add(big("MY BRAWLERS", "Mark which brawlers you own, have maxed, and their buffies", PURPLE, 60, () -> go("collection")));
+            col.add(big("MY BRAWLERS", "Owned, Power 11, your 6 free season brawlers, buffies", CARD_HI, 60, () -> go("collection")));
             col.add(Box.createVerticalStrut(12));
-            col.add(big("UPDATE DATA", "Ranked maps, tier list, counters, free brawlers", BLUE, 60, () -> go("data")));
+            col.add(big("UPDATE DATA", "Ranked maps, tier list, counters", CARD_HI, 60, () -> go("data")));
             col.add(Box.createVerticalStrut(12));
-            col.add(big("GOOGLE ACCOUNT", "Keep your brawler list in your Google Drive", GREEN, 60, () -> go("account")));
+            col.add(big("GOOGLE ACCOUNT", "Keep your brawler list in your Google Drive", CARD_HI, 60, () -> go("account")));
             col.add(Box.createVerticalStrut(12));
-            Btn quit = big("QUIT", null, GRAY, 44, () -> dispose());
+            Btn quit = big("Quit", null, CARD, 42, () -> dispose());
             col.add(quit);
             col.add(Box.createVerticalStrut(26));
 
@@ -750,7 +824,7 @@ public class BrawlDraftHelper extends JFrame
         {
             Btn b = button(text, c, e -> r.run());
             b.sub = subText;
-            b.setFont(font(subText == null ? 16 : 19));
+            b.setFont(font(subText == null ? 14 : 17));
             Dimension d = new Dimension(460, height);
             b.setPreferredSize(d);
             b.setMaximumSize(d);
@@ -838,6 +912,7 @@ public class BrawlDraftHelper extends JFrame
             left.setBorder(new CompoundBorder(new MatteBorder(0, 0, 0, 1, LINE), new EmptyBorder(10, 12, 10, 12)));
 
             left.add(sectionTitle("YOUR TEAM", BLUE));
+            left.add(Box.createVerticalStrut(2));
             for (int i = 0; i < 3; i++) {
                 ally[i] = new SlotPanel(true, i + 1, this::slotClicked);
                 slots.add(ally[i]);
@@ -852,11 +927,13 @@ public class BrawlDraftHelper extends JFrame
                     Graphics2D g = smooth(g0);
                     int w = getWidth(), h = getHeight(), cx = w / 2, cy = h / 2;
                     g.setColor(LINE);
-                    g.fillRect(8, cy, cx - 30, 1);
-                    g.fillRect(cx + 22, cy, w - cx - 30, 1);
-                    g.setPaint(new GradientPaint(cx - 18, cy - 18, GOLD, cx + 18, cy + 18, ORANGE));
-                    g.fillOval(cx - 18, cy - 18, 36, 36);
-                    drawCentered(g, "VS", cx - 18, cy + 6, 36, 15, new Color(0x2A1A00));
+                    g.fillRect(8, cy, cx - 26, 1);
+                    g.fillRect(cx + 18, cy, w - cx - 26, 1);
+                    g.setColor(CARD_HI);
+                    g.fillOval(cx - 16, cy - 16, 32, 32);
+                    g.setColor(LINE);
+                    g.drawOval(cx - 16, cy - 16, 32, 32);
+                    drawCentered(g, "VS", cx - 16, cy + 5, 32, 12, SOFT);
                     g.dispose();
                 }
             };
@@ -893,7 +970,7 @@ public class BrawlDraftHelper extends JFrame
 
             JPanel mp = new JPanel(new GridLayout(1, 4, 6, 0));
             mp.setOpaque(false);
-            JLabel iam = label("MY PICK", 12, SOFT);
+            JLabel iam = label("MY PICK", 11, SOFT);
             iam.setHorizontalAlignment(SwingConstants.CENTER);
             mp.add(iam);
             for (int i = 0; i < 3; i++) {
@@ -905,9 +982,9 @@ public class BrawlDraftHelper extends JFrame
 
             JPanel bp = new JPanel(new GridLayout(1, 3, 6, 0));
             bp.setOpaque(false);
-            bp.add(button("Undo", GRAY, e -> undo()));
-            bp.add(button("New match", GREEN, e -> newMatch()));
-            bp.add(button("Menu", ORANGE, e -> go("menu")));
+            bp.add(button("Undo", CARD_HI, e -> undo()));
+            bp.add(button("New match", CARD_HI, e -> newMatch()));
+            bp.add(button("Menu", CARD_HI, e -> go("menu")));
             ctl.add(bp);
             left.add(Box.createVerticalStrut(10));
             left.add(ctl);
@@ -923,8 +1000,8 @@ public class BrawlDraftHelper extends JFrame
                     Graphics2D g = smooth(g0);
                     g.setColor(c);
                     g.fillRoundRect(4, 6, 4, 12, 4, 4);
-                    g.setFont(font(12));
-                    g.setColor(new Color(255, 255, 255, 220));
+                    g.setFont(font(11));
+                    g.setColor(SOFT);
                     g.drawString(text, 14, 17);
                     g.dispose();
                 }
@@ -993,13 +1070,11 @@ public class BrawlDraftHelper extends JFrame
             sr.add(pool, BorderLayout.EAST);
             body.add(sr, BorderLayout.NORTH);
 
-            grid = new JPanel(new GridLayout(0, 8, 6, 6));
+            grid = new JPanel();
+            grid.setLayout(new BoxLayout(grid, BoxLayout.Y_AXIS));
             grid.setBackground(BG);
-            grid.setBorder(new EmptyBorder(8, 12, 12, 12));
-            JPanel holder = new JPanel(new BorderLayout());
-            holder.setBackground(BG);
-            holder.add(grid, BorderLayout.NORTH);
-            body.add(scroller(holder, BG), BorderLayout.CENTER);
+            grid.setBorder(new EmptyBorder(4, 14, 12, 14));
+            body.add(scroller(new WidthHolder(grid, BG), BG), BorderLayout.CENTER);
             center.add(body, BorderLayout.CENTER);
             return center;
         }
@@ -1012,7 +1087,7 @@ public class BrawlDraftHelper extends JFrame
             right.setBorder(new CompoundBorder(new MatteBorder(0, 1, 0, 0, LINE), new EmptyBorder(12, 10, 10, 10)));
             JPanel head = new JPanel(new BorderLayout(0, 4));
             head.setOpaque(false);
-            head.add(label("BEST PICKS", 24, GOLD), BorderLayout.NORTH);
+            head.add(label("Best picks", 20, TEXT), BorderLayout.NORTH);
             header = new Chip("", alpha(PURPLE, 140));
             JPanel hw = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
             hw.setOpaque(false);
@@ -1079,10 +1154,7 @@ public class BrawlDraftHelper extends JFrame
         {
             String q = Brawler.key(search.getText());
             matches = Db.cur.search(q);
-            grid.removeAll();
-            for (Brawler b : matches) grid.add(tiles.get(b));
-            grid.revalidate();
-            grid.repaint();
+            fillSections(grid, matches, q.isEmpty(), tiles, 8);
             matchIdx = 0;
             pickEnterTarget(q.isEmpty() ? null : firstFree(0, 1));
         }
@@ -1259,14 +1331,11 @@ public class BrawlDraftHelper extends JFrame
 
         private void updateToggles()
         {
-            usFirst.setColor(weFirst ? BLUE : GRAY);
-            usFirst.setOn(weFirst);
-            themFirst.setColor(weFirst ? GRAY : RED);
-            themFirst.setOn(!weFirst);
+            usFirst.setColor(weFirst ? mix(BLUE, CARD, 0.35f) : CARD_HI);
+            themFirst.setColor(weFirst ? CARD_HI : mix(RED, CARD, 0.35f));
             for (int i = 0; i < 3; i++) {
                 meBtn[i].setText("#" + ally[i].getOrder());
-                meBtn[i].setColor(i == meIdx ? PURPLE : GRAY);
-                meBtn[i].setOn(i == meIdx);
+                meBtn[i].setColor(i == meIdx ? mix(PURPLE, CARD, 0.3f) : CARD_HI);
             }
         }
 
@@ -1425,7 +1494,7 @@ public class BrawlDraftHelper extends JFrame
     final class CollectionPanel extends JPanel
     {
         private final Map<Brawler, CollTile> tiles = new HashMap<>();
-        private final JPanel grid = new JPanel(new GridLayout(0, 10, 8, 8));
+        private final JPanel grid = new JPanel();
         private final Field search = new Field(16, "Search brawlers...");
         private final Chip summary = new Chip("", alpha(PURPLE, 150));
         private final Chip sync = new Chip("", alpha(GREEN, 130));
@@ -1436,14 +1505,14 @@ public class BrawlDraftHelper extends JFrame
             setBackground(BG);
             JPanel top = new PagePanel(new BorderLayout());
             top.setBorder(new MatteBorder(0, 0, 1, 0, LINE));
-            top.add(pageHeader("MY BRAWLERS", "Click: Not owned \u2192 Owned \u2192 MAXED   \u00b7   Right-click: Buffies (0-3)   "
-                + "\u00b7   FREE = free to pick this season"), BorderLayout.NORTH);
+            top.add(pageHeader("My Brawlers", "Click: Not owned \u2192 Owned \u2192 Power 11 \u2192 Free season pick (you get 6)   "
+                + "\u00b7   Right-click: Buffies 0-3   \u00b7   Ranked needs Power 11"), BorderLayout.NORTH);
             JPanel bar = new JPanel(new BorderLayout());
             bar.setOpaque(false);
             bar.setBorder(new EmptyBorder(0, 14, 10, 18));
             bar.add(row(8, search, summary, sync), BorderLayout.WEST);
-            bar.add(row(8, button("All owned", BLUE, e -> bulk(1)), button("All maxed", PURPLE, e -> bulk(2)),
-                           button("Clear all", GRAY, e -> bulk(0))), BorderLayout.EAST);
+            bar.add(row(8, button("All owned", CARD_HI, e -> bulk(1)), button("All Power 11", CARD_HI, e -> bulk(2)),
+                           button("Clear all", CARD, e -> bulk(0))), BorderLayout.EAST);
             top.add(bar, BorderLayout.SOUTH);
             add(top, BorderLayout.NORTH);
 
@@ -1452,12 +1521,10 @@ public class BrawlDraftHelper extends JFrame
                 public void removeUpdate(DocumentEvent e) { rebuildGrid(); }
                 public void changedUpdate(DocumentEvent e) { rebuildGrid(); }
             });
+            grid.setLayout(new BoxLayout(grid, BoxLayout.Y_AXIS));
             grid.setBackground(BG);
-            grid.setBorder(new EmptyBorder(12, 14, 14, 14));
-            JPanel holder = new JPanel(new BorderLayout());
-            holder.setBackground(BG);
-            holder.add(grid, BorderLayout.NORTH);
-            add(scroller(holder, BG), BorderLayout.CENTER);
+            grid.setBorder(new EmptyBorder(6, 18, 14, 18));
+            add(scroller(new WidthHolder(grid, BG), BG), BorderLayout.CENTER);
             rebuildTiles();
         }
 
@@ -1475,10 +1542,8 @@ public class BrawlDraftHelper extends JFrame
 
         private void rebuildGrid()
         {
-            grid.removeAll();
-            for (Brawler b : Db.cur.search(Brawler.key(search.getText()))) grid.add(tiles.get(b));
-            grid.revalidate();
-            grid.repaint();
+            String q = Brawler.key(search.getText());
+            fillSections(grid, Db.cur.search(q), q.isEmpty(), tiles, 11);
         }
 
         private void bulk(int own)
@@ -1506,7 +1571,7 @@ public class BrawlDraftHelper extends JFrame
             CollTile(Brawler b)
             {
                 this.b = b;
-                setPreferredSize(new Dimension(92, 92));
+                setPreferredSize(new Dimension(78, 98));
                 setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
                 setToolTipText(b.getName() + " - " + b.getRarity().label + " " + b.getRole().label);
                 addMouseListener(new MouseAdapter() {
@@ -1517,7 +1582,7 @@ public class BrawlDraftHelper extends JFrame
                             buf = (buf + 1) % 4;
                             if (own == 0) own = 1;
                         } else {
-                            own = (own + 1) % 3;
+                            own = (own + 1) % 4;
                         }
                         Owned.put(b, own, buf);
                         Owned.changed();
@@ -1531,50 +1596,43 @@ public class BrawlDraftHelper extends JFrame
             protected void paintComponent(Graphics g0)
             {
                 Graphics2D g = smooth(g0);
-                int size = Math.min(getWidth(), getHeight()) - 6;
-                int x = (getWidth() - size) / 2, y = (getHeight() - size) / 2;
-                float arc = size / 4.5f;
+                int w = getWidth();
+                int size = Math.min(w - 6, getHeight() - 22);
+                int x = (w - size) / 2, y = 3;
+                float arc = Math.max(8, size / 6f);
                 RoundRectangle2D box = new RoundRectangle2D.Float(x, y, size, size, arc, arc);
                 int own = Owned.own(b);
-                boolean free = Db.cur.isFree(b), lit = own == 2 || free;
-                g.setColor(new Color(0, 0, 0, 80));
-                g.fill(new RoundRectangle2D.Float(x, y + 4, size, size, arc, arc));
+                boolean free = Db.cur.isFree(b);
                 BrawlerTile.paintPortrait(g, b, x, y, size);
-                Shape clip = g.getClip();
-                g.clip(box);
-                g.setPaint(new GradientPaint(0, y + size - 26, new Color(0, 0, 0, 0), 0, y + size, new Color(0, 0, 0, 210)));
-                g.fillRect(x, y + size - 26, size, 26);
-                g.setClip(clip);
                 if (own == 0 && !free) {
-                    g.setColor(new Color(10, 12, 30, 215));
+                    g.setColor(new Color(8, 10, 14, 185));
                     g.fill(box);
-                    drawCentered(g, "NOT OWNED", x, y + size / 2 + 2, size, 11, new Color(0x8C93C8));
                 }
-                drawCentered(g, b.getName(), x, y + size - 6, size, 12, own == 0 && !free ? new Color(0x8C93C8) : Color.WHITE);
-                if (lit) {
-                    g.setColor(alpha(GOLD, 80));
-                    g.setStroke(new BasicStroke(6f));
-                    g.draw(box);
-                    g.setColor(GOLD);
-                    g.setStroke(new BasicStroke(2.5f));
-                    g.draw(box);
-                    String t = own == 2 ? "MAX" : "FREE";
-                    g.fill(new RoundRectangle2D.Float(x + size - 40, y + 4, 36, 16, 16, 16));
-                    drawCentered(g, t, x + size - 40, y + 16, 36, 10, new Color(0x2A1A00));
-                } else if (own == 1) {
-                    g.setColor(GREEN);
-                    g.fill(new RoundRectangle2D.Float(x + size - 48, y + 4, 44, 16, 16, 16));
-                    drawCentered(g, "OWNED", x + size - 48, y + 16, 44, 10, Color.WHITE);
+                String tag = free || own == 3 ? "SEASON" : own == 2 ? "P11" : own == 1 ? "OWNED" : null;
+                Color tc = free || own == 3 ? PURPLE : own == 2 ? GOLD : GREEN;
+                if (own >= 2 || free) {
+                    g.setColor(tc);
+                    g.setStroke(new BasicStroke(2f));
+                    g.draw(new RoundRectangle2D.Float(x + 1, y + 1, size - 2, size - 2, arc, arc));
+                }
+                if (tag != null) {
+                    g.setFont(font(9));
+                    int tw = g.getFontMetrics().stringWidth(tag) + 10;
+                    g.setColor(tc);
+                    g.fill(new RoundRectangle2D.Float(x + size - tw - 3, y + 3, tw, 14, 14, 14));
+                    drawCentered(g, tag, x + size - tw - 3, y + 13, tw, 9, own == 2 && !free ? new Color(0x1A1406) : Color.WHITE);
                 }
                 int buf = Owned.buffies(b);
                 for (int i = 0; i < 3; i++) {
-                    int bx = x + 6 + i * 12, by = y + 6;
-                    g.setColor(i < buf ? new Color(0x4DE8FF) : new Color(0, 0, 0, 110));
-                    g.fillOval(bx, by, 9, 9);
-                    g.setColor(i < buf ? Color.WHITE : new Color(255, 255, 255, 70));
-                    g.setStroke(new BasicStroke(1f));
-                    g.drawOval(bx, by, 9, 9);
+                    int bx = x + 5 + i * 10, by = y + 6;
+                    g.setColor(i < buf ? new Color(0x5FD0E8) : new Color(0, 0, 0, 120));
+                    g.fillOval(bx, by, 7, 7);
                 }
+                g.setFont(font(11));
+                FontMetrics fm = g.getFontMetrics();
+                String n = ellipsize(fm, b.getName(), w - 4);
+                g.setColor(own == 0 && !free ? SOFT : TEXT);
+                g.drawString(n, (w - fm.stringWidth(n)) / 2, y + size + 15);
                 g.dispose();
             }
         }
@@ -1590,7 +1648,7 @@ public class BrawlDraftHelper extends JFrame
         DataPanel()
         {
             super(new BorderLayout());
-            add(pageHeader("UPDATE DATA", "Ranked map pool, tier list, counters and free brawlers all live in one text file"),
+            add(pageHeader("Update Data", "Ranked map pool, tier list, counters and free brawlers all live in one text file"),
                 BorderLayout.NORTH);
             JPanel col = new JPanel();
             col.setOpaque(false);
@@ -1598,12 +1656,12 @@ public class BrawlDraftHelper extends JFrame
             col.setBorder(new EmptyBorder(6, 18, 18, 18));
 
             Card dl = new Card(new BorderLayout(0, 8));
-            dl.add(label("DOWNLOAD AN UPDATE", 15, GOLD), BorderLayout.NORTH);
+            dl.add(label("Download an update", 15, TEXT), BorderLayout.NORTH);
             url.setText(Settings.get("dataUrl", ""));
             JPanel dlRow = new JPanel(new BorderLayout(10, 0));
             dlRow.setOpaque(false);
             dlRow.add(url, BorderLayout.CENTER);
-            dlRow.add(button("Download & use", GREEN, e -> downloadData()), BorderLayout.EAST);
+            dlRow.add(button("Download & use", GOLD, e -> downloadData()), BorderLayout.EAST);
             dl.add(dlRow, BorderLayout.CENTER);
             dl.add(small("Host the file anywhere (e.g. a GitHub Gist) and everyone with the app can update in one click each season."),
                    BorderLayout.SOUTH);
@@ -1611,13 +1669,13 @@ public class BrawlDraftHelper extends JFrame
             col.add(Box.createVerticalStrut(12));
 
             Card own = new Card(new BorderLayout(0, 8));
-            own.add(label("EDIT IT YOURSELF", 15, GOLD), BorderLayout.NORTH);
+            own.add(label("Edit it yourself", 15, TEXT), BorderLayout.NORTH);
             own.add(row(8,
-                button("Open my data file", BLUE, e -> openDataFile()),
-                button("Reload", BLUE, e -> reloadData("Reloaded.")),
-                button("Load a file...", BLUE, e -> loadDataFrom()),
-                button("Reset to built-in", GRAY, e -> resetData()),
-                button("Refresh brawlers & faces", PURPLE, e -> {
+                button("Open my data file", CARD_HI, e -> openDataFile()),
+                button("Reload", CARD_HI, e -> reloadData("Reloaded.")),
+                button("Load a file...", CARD_HI, e -> loadDataFrom()),
+                button("Reset to built-in", CARD, e -> resetData()),
+                button("Refresh brawlers & pictures", CARD_HI, e -> {
                     FaceLoader.refreshOnline();
                     info.append("\nChecking Brawlify for new brawlers and pictures...");
                 })), BorderLayout.CENTER);
@@ -1625,7 +1683,7 @@ public class BrawlDraftHelper extends JFrame
             col.add(Box.createVerticalStrut(12));
 
             Card st = new Card(new BorderLayout(0, 8));
-            st.add(label("STATUS", 15, GOLD), BorderLayout.NORTH);
+            st.add(label("Status", 15, TEXT), BorderLayout.NORTH);
             info.setEditable(false);
             info.setLineWrap(true);
             info.setWrapStyleWord(true);
@@ -1761,7 +1819,7 @@ public class BrawlDraftHelper extends JFrame
         AccountPanel()
         {
             super(new BorderLayout());
-            add(pageHeader("GOOGLE ACCOUNT", "Keep your brawler list in your Google Drive so it follows you to any computer"),
+            add(pageHeader("Google Account", "Keep your brawler list in your Google Drive so it follows you to any computer"),
                 BorderLayout.NORTH);
             JPanel col = new JPanel();
             col.setOpaque(false);
@@ -1772,19 +1830,19 @@ public class BrawlDraftHelper extends JFrame
             acct.add(state, BorderLayout.NORTH);
             acct.add(small("Always saved on this computer too. The app only uses its own hidden app folder in your Drive."),
                      BorderLayout.CENTER);
-            signIn = button("Sign in with Google", GREEN, e -> doSignIn());
-            sync = button("Sync now", BLUE, e -> {
+            signIn = button("Sign in with Google", GOLD, e -> doSignIn());
+            sync = button("Sync now", CARD_HI, e -> {
                 Google.syncNow();
                 state.setText("Syncing...");
             });
-            signOut = button("Sign out", GRAY, e -> { Google.signOut(); onShow(); });
+            signOut = button("Sign out", CARD, e -> { Google.signOut(); onShow(); });
             acct.add(row(8, signIn, sync, signOut), BorderLayout.SOUTH);
             col.add(l(acct));
             col.add(Box.createVerticalStrut(12));
 
             Card setup = new Card(null);
             setup.setLayout(new BoxLayout(setup, BoxLayout.Y_AXIS));
-            setup.add(l(label("ONE-TIME SETUP  \u00b7  about 5 minutes, free", 15, GOLD)));
+            setup.add(l(label("One-time setup  \u00b7  about 5 minutes, free", 15, TEXT)));
             setup.add(Box.createVerticalStrut(8));
             String[][] steps = {
                 { "1", "Open console.cloud.google.com and create a project (any name)." },
@@ -1794,7 +1852,7 @@ public class BrawlDraftHelper extends JFrame
                 { "5", "Paste the Client ID and secret below, then click Sign in with Google." },
             };
             for (String[] st : steps) {
-                Chip n = new Chip(st[0], alpha(BLUE, 170));
+                Chip n = new Chip(st[0], CARD_HI);
                 JLabel t = new JLabel(st[1]);
                 t.setFont(plain(14));
                 t.setForeground(Color.WHITE);
@@ -1888,7 +1946,7 @@ public class BrawlDraftHelper extends JFrame
             this.friendly = friendly;
             this.order = order;
             setOpaque(false);
-            Dimension d = new Dimension(290, 78);
+            Dimension d = new Dimension(290, 76);
             setPreferredSize(d);
             setMaximumSize(d);
             setMinimumSize(d);
@@ -1913,81 +1971,70 @@ public class BrawlDraftHelper extends JFrame
         {
             Graphics2D g = smooth(g0);
             int w = getWidth(), h = getHeight();
-            Color base = !friendly ? RED : me ? PURPLE : BLUE;
+            Color team = !friendly ? RED : BLUE;
             boolean filled = brawler != null;
-            RoundRectangle2D card = new RoundRectangle2D.Float(2, 2, w - 4, h - 7, 16, 16);
+            RoundRectangle2D card = new RoundRectangle2D.Float(0.5f, 0.5f, w - 1, h - 5, 12, 12);
 
-            g.setColor(new Color(0, 0, 0, 80));
-            g.fill(new RoundRectangle2D.Float(2, 6, w - 4, h - 7, 16, 16));               // shadow
-            Color top = filled || picking ? mix(base, Color.WHITE, 0.08f) : mix(base, PANEL, 0.62f);
-            Color bot = filled || picking ? mix(base, Color.BLACK, 0.35f) : mix(base, PANEL, 0.78f);
-            g.setPaint(new GradientPaint(0, 0, top, w, h, bot));
+            g.setColor(filled ? CARD_HI : CARD);
             g.fill(card);
-            g.setPaint(new GradientPaint(0, 2, new Color(255, 255, 255, 40), 0, h / 2f, new Color(255, 255, 255, 0)));
-            g.fill(new RoundRectangle2D.Float(3, 3, w - 6, (h - 7) / 2f, 15, 15));      // gloss
+            if (filled) {
+                g.setPaint(new GradientPaint(0, 0, alpha(team, 55), w * 0.7f, 0, alpha(team, 0)));
+                g.fill(card);
+            }
+            Shape clip = g.getClip();
+            g.clip(card);
+            g.setColor(me ? PURPLE : team);
+            g.fillRect(0, 0, 4, h);
+            g.setClip(clip);
+            g.setColor(picking ? GOLD : selected ? Color.WHITE : LINE);
+            g.setStroke(new BasicStroke(picking || selected ? 2f : 1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f,
+                                        selected && !picking ? new float[] { 6f, 5f } : null, 0f));
+            g.draw(card);
 
-            int ps = h - 21, px = 10, py = 9;
+            int ps = h - 19, px = 14, py = 7;
             if (filled) {
                 BrawlerTile.paintPortrait(g, brawler, px, py, ps);
             } else {
-                g.setColor(new Color(0, 0, 0, 70));
-                g.fill(new RoundRectangle2D.Float(px, py, ps, ps, 12, 12));
-                g.setColor(new Color(255, 255, 255, 60));
-                g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] { 4f, 4f }, 0f));
-                g.draw(new RoundRectangle2D.Float(px + 1, py + 1, ps - 2, ps - 2, 12, 12));
-                drawCentered(g, "?", px, py + ps / 2 + 10, ps, 26, new Color(255, 255, 255, 110));
+                g.setColor(FIELD);
+                g.fill(new RoundRectangle2D.Float(px, py, ps, ps, 10, 10));
+                g.setColor(LINE);
+                g.setStroke(new BasicStroke(1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] { 3f, 3f }, 0f));
+                g.draw(new RoundRectangle2D.Float(px + 0.5f, py + 0.5f, ps - 1, ps - 1, 10, 10));
+                drawCentered(g, "?", px, py + ps / 2 + 8, ps, 20, SOFT);
             }
 
-            badge.setBounds(px + ps + 10, 9, 24, 24);
-            g.setColor(new Color(0, 0, 0, 90));
-            g.fillOval(badge.x, badge.y + 1, badge.width, badge.height);
-            g.setPaint(new GradientPaint(0, badge.y, new Color(0xB36BFF), 0, badge.y + badge.height, new Color(0x7A2CE0)));
+            int tx = px + ps + 12;
+            badge.setBounds(tx, 9, 22, 22);
+            g.setColor(FIELD);
             g.fillOval(badge.x, badge.y, badge.width, badge.height);
-            g.setColor(new Color(255, 255, 255, 200));
+            g.setColor(alpha(team, 200));
             g.setStroke(new BasicStroke(1.5f));
             g.drawOval(badge.x, badge.y, badge.width, badge.height);
-            drawCentered(g, String.valueOf(order), badge.x, badge.y + 17, badge.width, 13, Color.WHITE);
+            drawCentered(g, String.valueOf(order), badge.x, badge.y + 16, badge.width, 12, TEXT);
 
-            String sub = filled ? brawler.getRole().label.toUpperCase()
-                       : picking ? "PICKING NOW" : friendly ? "PICK " + order : "ENEMY PICK " + order;
-            g.setFont(font(11));
-            g.setColor(picking && !filled ? GOLD : new Color(255, 255, 255, 170));
-            g.drawString(sub, badge.x + badge.width + 8, badge.y + 16);
+            String sub = filled ? brawler.getRole().label.toUpperCase(Locale.ROOT)
+                       : picking ? "PICKING NOW" : friendly ? "WAITING" : "ENEMY · WAITING";
+            g.setFont(font(10));
+            g.setColor(picking && !filled ? GOLD : filled ? brawler.getRole().color : SOFT);
+            g.drawString(sub, badge.x + badge.width + 8, badge.y + 15);
 
-            String name = filled ? brawler.getName() : "Waiting...";
-            g.setFont(font(filled ? 19 : 16));
+            String name = filled ? brawler.getName() : friendly ? "Pick " + order : "Enemy pick " + order;
+            g.setFont(font(filled ? 18 : 15));
             FontMetrics fm = g.getFontMetrics();
-            name = ellipsize(fm, name, w - badge.x - 46);
-            g.setColor(new Color(0, 0, 0, 110));
-            g.drawString(name, badge.x + 1, h - 15);
-            g.setColor(filled ? Color.WHITE : new Color(255, 255, 255, 150));
-            g.drawString(name, badge.x, h - 16);
+            name = ellipsize(fm, name, w - tx - 44);
+            g.setColor(filled ? TEXT : SOFT);
+            g.drawString(name, tx, h - 17);
 
             if (me) {
-                g.setColor(GOLD);
-                g.fill(new RoundRectangle2D.Float(w - 54, 10, 42, 18, 18, 18));
-                drawCentered(g, "YOU", w - 54, 23, 42, 11, new Color(0x2A1A00));
+                g.setColor(PURPLE);
+                g.fill(new RoundRectangle2D.Float(w - 50, 9, 38, 17, 17, 17));
+                drawCentered(g, "YOU", w - 50, 21, 38, 10, Color.WHITE);
             }
             if (filled) {
-                int cx = w - 32, cy = h - 31;
-                g.setColor(new Color(0x2FBF71));
-                g.fillOval(cx - 4, cy - 6, 24, 24);
-                g.setColor(Color.WHITE);
-                g.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g.drawPolyline(new int[] { cx + 2, cx + 7, cx + 14 }, new int[] { cy + 6, cy + 11, cy + 1 }, 3);
-            }
-            if (picking) {
-                g.setColor(alpha(GOLD, 70));
-                g.setStroke(new BasicStroke(6f));
-                g.draw(card);
-                g.setColor(GOLD);
-                g.setStroke(new BasicStroke(2.5f));
-                g.draw(card);
-            }
-            if (selected) {
-                g.setColor(Color.WHITE);
-                g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] { 8f, 6f }, 0f));
-                g.draw(new RoundRectangle2D.Float(1.5f, 1.5f, w - 3, h - 6, 17, 17));
+                int cx = w - 30, cy = h - 32;
+                g.setColor(GREEN);
+                g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.drawPolyline(new int[] { cx, cx + 5, cx + 13 }, new int[] { cy + 6, cy + 11, cy + 1 }, 3);
             }
             g.dispose();
         }
@@ -2007,7 +2054,8 @@ public class BrawlDraftHelper extends JFrame
         BrawlerTile(Brawler b, TileListener listener)
         {
             brawler = b;
-            setPreferredSize(new Dimension(88, 90));
+            setPreferredSize(new Dimension(78, 98));
+            setMinimumSize(new Dimension(50, 70));
             setToolTipText(b.getName() + "  -  " + b.getRarity().label + " " + b.getRole().label);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             addMouseListener(new MouseAdapter() {
@@ -2024,103 +2072,98 @@ public class BrawlDraftHelper extends JFrame
         void setRank(int r) { if (r != rank) { rank = r; repaint(); } }
         void setTarget(boolean t) { if (t != target) { target = t; repaint(); } }
 
-        /** Portrait: face picture if loaded, otherwise rarity colour + initials. Shared by all views. */
+        /** Portrait: face picture if loaded, otherwise initials; tinted by rarity with a rarity bar. Shared by all views. */
         static void paintPortrait(Graphics2D g, Brawler b, int x, int y, int size)
         {
-            Shape box = new RoundRectangle2D.Float(x, y, size, size, size / 5f, size / 5f);
-            Color c = b.getRarity().color;
-            g.setPaint(new GradientPaint(x, y, c.brighter(), x, y + size, c.darker()));
+            float arc = Math.max(8, size / 6f);
+            RoundRectangle2D box = new RoundRectangle2D.Float(x, y, size, size, arc, arc);
+            Color rc = b.getRarity().color;
+            g.setPaint(new GradientPaint(x, y, mix(rc, CARD_HI, 0.62f), x, y + size, mix(rc, BG, 0.82f)));
             g.fill(box);
-
+            Shape oldClip = g.getClip();
+            g.clip(box);
             double sx = g.getTransform().getScaleX();
             BufferedImage face = FaceLoader.scaled(b, size, sx);
             if (face != null) {
                 int dw = (int) Math.round(face.getWidth() / sx), dh = (int) Math.round(face.getHeight() / sx);
-                Shape oldClip = g.getClip();
-                g.clip(box);
-                g.drawImage(face, x + (size - dw) / 2, y, dw, dh, null);
-                g.setClip(oldClip);
+                g.drawImage(face, x + (size - dw) / 2, y + (size - dh) / 2, dw, dh, null);
             } else {
                 String ini = b.initials;
-                g.setFont(font(Math.max(10, size * 2 / 5)));
+                g.setFont(font(Math.max(10, size * 3 / 8)));
                 FontMetrics fm = g.getFontMetrics();
-                int tx = x + (size - fm.stringWidth(ini)) / 2;
-                int ty = y + (size + fm.getAscent() - fm.getDescent()) / 2 - size / 12;
-                g.setColor(new Color(0, 0, 0, 150));
-                g.drawString(ini, tx + 2, ty + 2);
-                g.setColor(Color.WHITE);
-                g.drawString(ini, tx, ty);
+                g.setColor(mix(rc, Color.WHITE, 0.45f));
+                g.drawString(ini, x + (size - fm.stringWidth(ini)) / 2, y + (size + fm.getAscent() - fm.getDescent()) / 2);
             }
-            g.setColor(new Color(0, 0, 0, 120));
-            g.setStroke(new BasicStroke(1.5f));
-            g.draw(box);
-            g.setColor(new Color(255, 255, 255, 50));
+            g.setColor(rc);
+            g.fillRect(x, y + size - Math.max(3, size / 28), size, Math.max(3, size / 28));
+            g.setClip(oldClip);
+            g.setColor(new Color(255, 255, 255, 26));
             g.setStroke(new BasicStroke(1f));
-            g.draw(new RoundRectangle2D.Float(x + 1.5f, y + 1.5f, size - 3, size - 3, size / 5f, size / 5f));
+            g.draw(new RoundRectangle2D.Float(x + 0.5f, y + 0.5f, size - 1, size - 1, arc, arc));
         }
 
         @Override
         protected void paintComponent(Graphics g0)
         {
             Graphics2D g = smooth(g0);
-            int w = getWidth(), h = getHeight();
-            int size = Math.min(w, h) - 6;
-            int x = (w - size) / 2, y = (h - size) / 2 - (hover && state == FREE ? 2 : 0);
-            float arc = size / 4.5f;
+            int w = getWidth();
+            int size = Math.min(w - 6, getHeight() - 22);
+            int x = (w - size) / 2, y = 3 - (hover && state == FREE ? 1 : 0);
+            float arc = Math.max(8, size / 6f);
             RoundRectangle2D box = new RoundRectangle2D.Float(x, y, size, size, arc, arc);
 
-            g.setColor(new Color(0, 0, 0, hover ? 110 : 80));
-            g.fill(new RoundRectangle2D.Float(x, y + 4, size, size, arc, arc));        // shadow
             paintPortrait(g, brawler, x, y, size);
-            Shape oldClip = g.getClip();
-            g.clip(box);
-            g.setPaint(new GradientPaint(0, y + size - 26, new Color(0, 0, 0, 0), 0, y + size, new Color(0, 0, 0, 210)));
-            g.fillRect(x, y + size - 26, size, 26);
-            g.setClip(oldClip);
-            drawCentered(g, brawler.getName(), x, y + size - 6, size, 12, Color.WHITE);
-
-            if (state != FREE) {
-                g.setColor(state == ALLY ? new Color(30, 90, 230, 170) : state == ENEMY ? new Color(200, 30, 45, 170)
-                                                                       : new Color(12, 12, 24, 205));
+            boolean taken = state != FREE;
+            if (taken) {
+                g.setColor(new Color(8, 10, 14, state == BANNED ? 200 : 150));
                 g.fill(box);
+                Color c = state == ALLY ? BLUE : state == ENEMY ? RED : new Color(0x9AA3B5);
                 if (state == BANNED) {
-                    g.setColor(new Color(255, 80, 80, 220));
-                    g.setStroke(new BasicStroke(3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                    int r = size / 4, cx = x + size / 2, cy = y + size / 2 - 6;
+                    g.setColor(alpha(RED, 220));
+                    g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    int r = size / 5, cx = x + size / 2, cy = y + size / 2 - 4;
                     g.drawOval(cx - r, cy - r, 2 * r, 2 * r);
                     g.drawLine(cx - r * 7 / 10, cy + r * 7 / 10, cx + r * 7 / 10, cy - r * 7 / 10);
+                } else {
+                    g.setColor(c);
+                    g.setStroke(new BasicStroke(2f));
+                    g.draw(new RoundRectangle2D.Float(x + 1, y + 1, size - 2, size - 2, arc, arc));
                 }
                 String t = state == ALLY ? "PICKED" : state == ENEMY ? "ENEMY" : "BANNED";
-                drawCentered(g, t, x, state == BANNED ? y + size - 22 : y + size / 2 + 5, size, 13, Color.WHITE);
+                g.setFont(font(10));
+                int tw = g.getFontMetrics().stringWidth(t) + 12;
+                g.setColor(state == BANNED ? alpha(RED, 220) : c);
+                g.fill(new RoundRectangle2D.Float(x + (size - tw) / 2f, y + size - 22, tw, 16, 16, 16));
+                drawCentered(g, t, x + (size - tw) / 2, y + size - 10, tw, 10, Color.WHITE);
             }
-            if (target && state == FREE) {
-                g.setColor(alpha(Color.WHITE, 90));
-                g.setStroke(new BasicStroke(7f));
+            if (target && !taken) {
+                g.setColor(alpha(Color.WHITE, 60));
+                g.setStroke(new BasicStroke(5f));
                 g.draw(box);
                 g.setColor(Color.WHITE);
-                g.setStroke(new BasicStroke(3f));
+                g.setStroke(new BasicStroke(2f));
                 g.draw(box);
-                g.fill(new RoundRectangle2D.Float(x + 4, y + 4, 42, 16, 16, 16));
-                drawCentered(g, "ENTER", x + 4, y + 16, 42, 10, BG);
-            } else if (rank > 0 && state == FREE) {
-                g.setColor(alpha(GOLD, 80));
-                g.setStroke(new BasicStroke(6f));
-                g.draw(box);
+                g.fill(new RoundRectangle2D.Float(x + 4, y + 4, 40, 15, 15, 15));
+                drawCentered(g, "ENTER", x + 4, y + 15, 40, 9, BG);
+            } else if (rank > 0 && !taken) {
                 g.setColor(GOLD);
-                g.setStroke(new BasicStroke(2.5f));
-                g.draw(box);
+                g.setStroke(new BasicStroke(2f));
+                g.draw(new RoundRectangle2D.Float(x + 1, y + 1, size - 2, size - 2, arc, arc));
             } else if (hover) {
-                g.setColor(new Color(255, 255, 255, 200));
-                g.setStroke(new BasicStroke(2.5f));
-                g.draw(box);
+                g.setColor(new Color(255, 255, 255, 150));
+                g.setStroke(new BasicStroke(1.5f));
+                g.draw(new RoundRectangle2D.Float(x + 0.75f, y + 0.75f, size - 1.5f, size - 1.5f, arc, arc));
             }
-            if (rank > 0 && state == FREE) {
-                g.setColor(new Color(0, 0, 0, 90));
-                g.fillOval(x + size - 25, y + 4, 22, 22);
+            if (rank > 0 && !taken) {
                 g.setColor(GOLD);
-                g.fillOval(x + size - 26, y + 3, 22, 22);
-                drawCentered(g, String.valueOf(rank), x + size - 26, y + 19, 22, 13, new Color(0x2A1A00));
+                g.fillOval(x + size - 22, y + 3, 19, 19);
+                drawCentered(g, String.valueOf(rank), x + size - 22, y + 17, 19, 11, new Color(0x1A1406));
             }
+            g.setFont(font(11));
+            FontMetrics fm = g.getFontMetrics();
+            String n = ellipsize(fm, brawler.getName(), w - 4);
+            g.setColor(taken ? SOFT : TEXT);
+            g.drawString(n, (w - fm.stringWidth(n)) / 2, y + size + 15);
             g.dispose();
         }
     }
@@ -2157,53 +2200,45 @@ public class BrawlDraftHelper extends JFrame
             if (s == null) return;
             Graphics2D g = smooth(g0);
             int w = getWidth(), h = getHeight();
-            RoundRectangle2D bg = new RoundRectangle2D.Float(1, 1, w - 2, h - 2, 14, 14);
-            Color fill = rank == 1 ? new Color(0x3B3A6E) : rank <= 3 ? CARD_HI : CARD;
-            if (hover) fill = mix(fill, Color.WHITE, 0.08f);
-            g.setColor(fill);
+            RoundRectangle2D bg = new RoundRectangle2D.Float(0.5f, 0.5f, w - 1, h - 1, 12, 12);
+            g.setColor(hover ? CARD_HI : CARD);
             g.fill(bg);
-            if (rank == 1) {
-                g.setPaint(new GradientPaint(0, 0, alpha(GOLD, 45), w, 0, alpha(GOLD, 0)));
-                g.fill(bg);
-            }
-            g.setColor(rank == 1 ? GOLD : hover ? SOFT : LINE);
-            g.setStroke(new BasicStroke(rank == 1 ? 2f : 1f));
+            g.setColor(rank == 1 ? alpha(GOLD, 170) : LINE);
+            g.setStroke(new BasicStroke(1f));
             g.draw(bg);
 
-            int ps = Math.min(54, h - 14);
-            int py = (h - ps) / 2;
-            BrawlerTile.paintPortrait(g, s.brawler, 8, py, ps);
-            // rank badge on the portrait
-            g.setColor(rank <= 3 ? GOLD : GRAY);
-            g.fillOval(2, py - 5, 20, 20);
-            drawCentered(g, String.valueOf(rank), 2, py + 10, 20, 11, rank <= 3 ? new Color(0x2A1A00) : Color.WHITE);
+            g.setFont(font(13));
+            g.setColor(rank <= 3 ? GOLD : SOFT);
+            String rk = String.valueOf(rank);
+            g.drawString(rk, 14 - g.getFontMetrics().stringWidth(rk) / 2, h / 2 + 5);
 
-            int tx = ps + 18, tw = w - tx - 10;
+            int ps = Math.min(50, h - 14);
+            int px = 26, py = (h - ps) / 2;
+            BrawlerTile.paintPortrait(g, s.brawler, px, py, ps);
+
+            int tx = px + ps + 12, tw = w - tx - 10;
             String sc = String.format("%+.1f", s.score);
-            g.setFont(font(12));
+            g.setFont(font(13));
             FontMetrics fs = g.getFontMetrics();
-            int pillW = fs.stringWidth(sc) + 14;
-            g.setColor(alpha(s.score >= 0 ? GREEN : RED, 170));
-            g.fill(new RoundRectangle2D.Float(w - pillW - 8, 7, pillW, 18, 18, 18));
-            g.setColor(Color.WHITE);
-            g.drawString(sc, w - pillW - 1, 20);
+            g.setColor(s.score >= 0 ? new Color(0x6FD3A8) : new Color(0xF08A92));
+            g.drawString(sc, w - 10 - fs.stringWidth(sc), 20);
 
             g.setFont(font(14));
             FontMetrics fm = g.getFontMetrics();
-            String name = ellipsize(fm, s.brawler.getName(), tw - pillW - 70);
-            g.setColor(Color.WHITE);
-            g.drawString(name, tx, 21);
-            g.setFont(plain(11));
-            g.setColor(SOFT);
-            g.drawString(s.brawler.getRole().label, tx + fm.stringWidth(name) + 7, 21);
+            String name = ellipsize(fm, s.brawler.getName(), tw - fs.stringWidth(sc) - 80);
+            g.setColor(TEXT);
+            g.drawString(name, tx, 20);
+            g.setFont(font(10));
+            g.setColor(s.brawler.getRole().color);
+            g.drawString(s.brawler.getRole().label.toUpperCase(Locale.ROOT), tx + fm.stringWidth(name) + 8, 19);
 
             g.setFont(plain(11));
             fm = g.getFontMetrics();
-            int yy = 37;
+            int yy = 36;
             for (Recommender.Reason r : s.top(3)) {
-                g.setColor(r.value >= 0 ? new Color(0x7CF09A) : new Color(0xFF8A8A));
+                g.setColor(r.value >= 0 ? GREEN : RED);
                 g.fillOval(tx, yy - 6, 5, 5);
-                g.setColor(r.value >= 0 ? new Color(0xC9F7D6) : new Color(0xFFC9C9));
+                g.setColor(new Color(0xB9C1D1));
                 g.drawString(ellipsize(fm, r.text, tw - 10), tx + 10, yy);
                 yy += 13;
             }
@@ -2219,10 +2254,15 @@ public class BrawlDraftHelper extends JFrame
     {
         enum Role
         {
-            TANK("Tank"), ASSASSIN("Assassin"), DAMAGE("Damage Dealer"), SHARPSHOOTER("Marksman"),
-            ARTILLERY("Artillery"), CONTROLLER("Controller"), SUPPORT("Support");
+            TANK("Tank", 0xC9A24A), ASSASSIN("Assassin", 0xB06AD6), DAMAGE("Damage Dealer", 0xD9705A),
+            SHARPSHOOTER("Marksman", 0x4FA3D9), ARTILLERY("Artillery", 0x74B86A), CONTROLLER("Controller", 0x6C86E0),
+            SUPPORT("Support", 0x3DB8A8);
             final String label;
-            Role(String l) { label = l; }
+            final Color color;
+            Role(String l, int c) { label = l; color = new Color(c); }
+
+            /** Order of the class sections in the brawler grids. */
+            static final Role[] ORDER = { DAMAGE, TANK, ASSASSIN, SHARPSHOOTER, ARTILLERY, CONTROLLER, SUPPORT };
 
             static Role parse(String s)
             {
@@ -2242,9 +2282,9 @@ public class BrawlDraftHelper extends JFrame
 
         enum Rarity
         {
-            STARTING("Starting", 0x7FC8F8), RARE("Rare", 0x2FB84A), SUPER_RARE("Super Rare", 0x2A7BFF),
-            EPIC("Epic", 0xB03CFF), MYTHIC("Mythic", 0xFF2E4D), LEGENDARY("Legendary", 0xF2B705),
-            ULTRA_LEGENDARY("Ultra Legendary", 0xFF7A1A);
+            STARTING("Starting", 0x8FB8D6), RARE("Rare", 0x5DBB63), SUPER_RARE("Super Rare", 0x4A8BE0),
+            EPIC("Epic", 0xA66BE0), MYTHIC("Mythic", 0xE05A6E), LEGENDARY("Legendary", 0xE3B341),
+            ULTRA_LEGENDARY("Ultra Legendary", 0xE88A3A);
             final String label;
             final Color color;
             Rarity(String l, int c) { label = l; color = new Color(c); }
@@ -2358,17 +2398,17 @@ public class BrawlDraftHelper extends JFrame
     static final class Owned
     {
         static final File FILE = new File(HOME, "collection.txt");
-        private static final Map<String, int[]> M = new HashMap<>();   // key -> {own 0/1/2, buffies 0-3}
+        private static final Map<String, int[]> M = new HashMap<>();   // key -> {own 0 none/1 owned/2 maxed/3 season-free, buffies 0-3}
         static long updated;
 
         static int own(Brawler b) { int[] v = M.get(b.key); return v == null ? 0 : v[0]; }
         static int buffies(Brawler b) { int[] v = M.get(b.key); return v == null ? 0 : v[1]; }
         static boolean owns(Brawler b) { return own(b) > 0 || Db.cur.isFree(b); }
-        static boolean ready(Brawler b) { return own(b) == 2 || Db.cur.isFree(b); }
+        static boolean ready(Brawler b) { return own(b) >= 2 || Db.cur.isFree(b); }
 
         static boolean anyMaxed()
         {
-            for (int[] v : M.values()) if (v[0] == 2) return true;
+            for (int[] v : M.values()) if (v[0] >= 2) return true;
             return false;
         }
 
@@ -2389,9 +2429,10 @@ public class BrawlDraftHelper extends JFrame
 
         static String summary()
         {
-            int owned = 0, maxed = 0;
-            for (int[] v : M.values()) { if (v[0] > 0) owned++; if (v[0] == 2) maxed++; }
-            return owned == 0 ? "My Brawlers not set up yet" : owned + " owned, " + maxed + " maxed";
+            int owned = 0, maxed = 0, season = 0;
+            for (int[] v : M.values()) { if (v[0] > 0) owned++; if (v[0] == 2) maxed++; if (v[0] == 3) season++; }
+            return owned == 0 ? "My Brawlers not set up yet"
+                : owned + " owned  \u00b7  " + maxed + " maxed  \u00b7  " + season + "/6 season";
         }
 
         static String serialize()
@@ -2877,7 +2918,7 @@ public class BrawlDraftHelper extends JFrame
     {
         enum Pool
         {
-            ALL("All brawlers", "all"), OWNED("Brawlers I own", "owned only"), READY("Maxed / free only", "maxed only");
+            ALL("All brawlers", "all"), OWNED("Brawlers I own", "owned only"), READY("Ranked-ready (P11)", "ranked-ready");
             final String label, shortLabel;
             Pool(String l, String s) { label = l; shortLabel = s; }
             public String toString() { return label; }
@@ -2996,9 +3037,9 @@ public class BrawlDraftHelper extends JFrame
 
                 // ---- your account
                 if (forMe) {
-                    if (db.isFree(b)) s.add("Free to pick this season", 1);
-                    else if (Owned.own(b) == 2) s.add("You have it maxed", 1.5);
-                    else if (Owned.own(b) == 1) s.add("You own it but it isn't maxed", -1.5);
+                    if (db.isFree(b) || Owned.own(b) == 3) s.add("Your free maxed brawler this season", 1.5);
+                    else if (Owned.own(b) == 2) s.add("You have it at Power 11", 1.5);
+                    else if (Owned.own(b) == 1) s.add("Not Power 11 - can't use it in Ranked", -4);
                     int buf = Owned.buffies(b);
                     if (buf > 0) s.add("You have " + buf + " buff" + (buf == 1 ? "y" : "ies"), 0.6 * buf);
                 }
@@ -3541,40 +3582,45 @@ public class BrawlDraftHelper extends JFrame
 #  New brawlers are added automatically from the official list (Brawlify)
 #  when you're online, with their real class and rarity.
 # =====================================================================
-version 2026-12 seed (check in game; update via Menu > Update Data)
+version 2026-12-08 (Nov 2026 update + Sept 2026 win rates)
 
 # ---------------------------------------------------------- brawlers
-brawlers Starting   | Damage Dealer | Shelly
-brawlers Rare       | Damage Dealer | Nita, Colt
-brawlers Rare       | Tank          | Bull, El Primo, Rosa
-brawlers Rare       | Marksman      | Brock
-brawlers Rare       | Artillery     | Barley
-brawlers Rare       | Support       | Poco
-brawlers Super Rare | Controller    | Jessie, Penny
-brawlers Super Rare | Artillery     | Dynamike, Tick
-brawlers Super Rare | Damage Dealer | 8-Bit, Rico, Carl
-brawlers Super Rare | Tank          | Darryl, Jacky
-brawlers Super Rare | Support       | Gus
-brawlers Epic       | Controller    | Bo, Emz, Gale
-brawlers Epic       | Assassin      | Stu, Edgar, Sam, Shade
-brawlers Epic       | Marksman      | Piper, Bea, Nani, Bonnie, Belle, Mandy, Maisie, Angelo
-brawlers Epic       | Support       | Pam, Berry
-brawlers Epic       | Tank          | Frank, Bibi, Ash, Hank
-brawlers Epic       | Damage Dealer | Griff, Colette, Lola, Pearl
-brawlers Epic       | Artillery     | Grom, Larry & Lawrie
-brawlers Mythic     | Assassin      | Mortis, Buzz, Fang, Mico, Melodie, Lily
-brawlers Mythic     | Damage Dealer | Tara, Eve, R-T, Clancy, Moe
-brawlers Mythic     | Support       | Gene, Max, Byron, Ruffs, Gray, Doug, Jae-Yong
-brawlers Mythic     | Controller    | Mr. P, Squeak, Lou, Otis, Willow, Chuck, Charlie
-brawlers Mythic     | Artillery     | Sprout, Juju
-brawlers Mythic     | Marksman      | Janet
-brawlers Mythic     | Tank          | Buster
-brawlers Legendary  | Damage Dealer | Spike, Surge, Chester
-brawlers Legendary  | Assassin      | Crow, Leon, Cordelius, Kenji
-brawlers Legendary  | Controller    | Sandy, Amber
-brawlers Legendary  | Tank          | Meg, Draco
-brawlers Legendary  | Support       | Kit
-brawlers Ultra Legendary | Assassin | Kaze
+# Official classes and rarities from Brawlify (Dec 2026) + the November 2026
+# update (Thunder Frogs, Rey, Ruby). Newer brawlers are added automatically.
+brawlers Starting        | Damage Dealer | Shelly
+brawlers Rare            | Artillery     | Barley
+brawlers Rare            | Damage Dealer | Colt, Nita
+brawlers Rare            | Marksman      | Brock
+brawlers Rare            | Support       | Poco
+brawlers Rare            | Tank          | Bull, El Primo, Rosa
+brawlers Super Rare      | Artillery     | Dynamike, Tick
+brawlers Super Rare      | Controller    | Jessie, Penny
+brawlers Super Rare      | Damage Dealer | 8-Bit, Carl, Rico
+brawlers Super Rare      | Support       | Gus
+brawlers Super Rare      | Tank          | Darryl, Jacky
+brawlers Epic            | Artillery     | Grom, Larry & Lawrie
+brawlers Epic            | Assassin      | Edgar, Sam, Shade, Stu
+brawlers Epic            | Controller    | Bo, Emz, Gale, Griff, Meeple
+brawlers Epic            | Damage Dealer | Colette, Lola, Pearl
+brawlers Epic            | Marksman      | Angelo, Bea, Belle, Bonnie, Maisie, Mandy, Nani, Piper
+brawlers Epic            | Support       | Berry, Pam
+brawlers Epic            | Tank          | Ash, Bibi, Bolt, Frank, Hank, Trunk
+brawlers Mythic          | Artillery     | Juju, Sprout
+brawlers Mythic          | Assassin      | Alli, Buzz, Fang, Gigi, Lily, Melodie, Mico, Mortis, Starr Nova
+brawlers Mythic          | Controller    | Charlie, Chuck, Cosmo, Finx, Gene, Lou, Mr. P, Otis, Squeak, Willow, Ziggy
+brawlers Mythic          | Damage Dealer | Clancy, Eve, Lumi, Mina, Moe, Najia, R-T, Ruby, Tara, Vince
+brawlers Mythic          | Marksman      | Janet, Rey
+brawlers Mythic          | Support       | Byron, Doug, Glowy, Gray, Jae-Yong, Max, Ruffs, Wendy
+brawlers Mythic          | Tank          | Buster, Damian, Ollie
+brawlers Legendary       | Artillery     | Thunder Frogs
+brawlers Legendary       | Assassin      | Cordelius, Crow, Kenji, Leon, Nori
+brawlers Legendary       | Controller    | Amber, Sandy
+brawlers Legendary       | Damage Dealer | Chester, Spike, Surge
+brawlers Legendary       | Marksman      | Pierce
+brawlers Legendary       | Support       | Kit
+brawlers Legendary       | Tank          | Draco, Meg
+brawlers Ultra Legendary | Assassin      | Kaze
+brawlers Ultra Legendary | Controller    | Sirius
 
 alias lnl, larry, lawrie = Larry & Lawrie
 alias primo, ep = El Primo
@@ -3582,99 +3628,105 @@ alias 8bit, bit = 8-Bit
 alias rt = R-T
 alias mrp = Mr. P
 alias jae, jy = Jae-Yong
+alias tf, frogs, thunder = Thunder Frogs
+alias nova, starr = Starr Nova
 
 # ---------------------------------------------------------- counters
-group throwers = Barley, Dynamike, Tick, Sprout, Grom, Larry & Lawrie, Juju
-group snipers  = Piper, Brock, Belle, Mandy, Angelo, Bea, Nani, Janet, Bonnie, Maisie, Byron
-group divers   = Mortis, Edgar, Crow, Leon, Mico, Kenji, Fang, Buzz, Sam, Stu, Cordelius, Melodie, Lily, Shade, Kaze
-group tanks    = Bull, El Primo, Rosa, Darryl, Frank, Bibi, Jacky, Ash, Hank, Buster, Meg, Draco
+group throwers = Barley, Dynamike, Tick, Sprout, Grom, Larry & Lawrie, Juju, Thunder Frogs
+group snipers  = Piper, Brock, Belle, Mandy, Angelo, Bea, Nani, Janet, Bonnie, Maisie, Byron, Pierce, Rey
+group divers   = Mortis, Edgar, Crow, Leon, Mico, Kenji, Fang, Buzz, Sam, Stu, Cordelius, Melodie, Lily, Shade, Kaze, Alli, Gigi, Starr Nova, Nori
+group tanks    = Bull, El Primo, Rosa, Darryl, Frank, Bibi, Jacky, Ash, Hank, Buster, Meg, Draco, Trunk, Damian, Ollie
 group antitank = Shelly, Colette, Spike, Emz, Surge, Lou
 group antidive = Gale, Otis, Gene, Charlie, Emz, Shelly, Buster, Bull, Jacky
-group healers  = Byron, Poco, Pam, Berry, Gene, Doug, Kit, Max, Gus, Jae-Yong
+group healers  = Byron, Poco, Pam, Berry, Gene, Doug, Kit, Max, Gus, Jae-Yong, Wendy, Glowy
 
 counter @divers > @throwers, @snipers
 counter @snipers > @throwers
 counter @antitank > @tanks
 counter @antidive > @divers
 counter @throwers > Bull, El Primo, Rosa, Jacky, Frank, Ash, Darryl, Hank, Doug
-counter Buster > Piper, Belle, Mandy, Angelo, Brock, Bea, Janet, Rico, Colt, Nani
+counter Buster > Piper, Belle, Mandy, Angelo, Brock, Bea, Janet, Rico, Colt, Nani, Pierce, Rey
 counter Kit > Piper, Belle, Mandy, Angelo, Byron, Brock, Barley
 counter Crow > @healers
 counter Bea, Colette > Frank, Hank, Rosa, Meg
 counter Squeak, Sandy, Amber > Bull, El Primo, Rosa, Darryl, Jacky
 
 # ---------------------------------------------------------- modes
-mode Gem Grab   | Controller, Support, Damage Dealer | Gene, Tara, Max, Sandy, Pam, Poco, Byron, Lou, Otis, Gray, Doug, Gus, Rico, Emz, Penny, Amber, Kit, Jae-Yong
-mode Brawl Ball | Tank, Assassin, Damage Dealer      | Bibi, Frank, Mortis, Max, Fang, Gale, Shelly, El Primo, Rosa, Bull, Buzz, Doug, Draco, Kenji, Moe, Edgar, Meg, Kaze
-mode Heist      | Damage Dealer, Artillery, Assassin | Colt, Bull, Brock, Darryl, Nita, Barley, Dynamike, Rico, Jessie, 8-Bit, Colette, Spike, Lola, Pearl, Edgar
-mode Bounty     | Marksman, Controller               | Piper, Belle, Mandy, Angelo, Brock, Bea, Nani, Byron, Janet, Bonnie, Maisie, Tick, Rico, Colt, Gray
-mode Hot Zone   | Controller, Tank, Artillery, Damage Dealer | Emz, Sandy, Sprout, Barley, Tick, Lou, Amber, Squeak, Spike, Jessie, Penny, Bo, Otis, Charlie, Gale, Chuck, Rosa, Doug, Juju
-mode Knockout   | Marksman, Artillery, Controller    | Piper, Belle, Mandy, Angelo, Byron, Janet, Tick, Dynamike, Grom, Bonnie, Maisie, Sprout, Willow, Larry & Lawrie, Nani
+# Strong picks: the top win rates per mode (brawltime.ninja via Timesaver, Sept 2026)
+# first, then long-standing mode specialists.
+mode Gem Grab   | Controller, Support, Damage Dealer | Ollie, Eve, Juju, Bolt, R-T, Larry & Lawrie, Jae-Yong, Sam, Gene, Tara, Max, Sandy, Byron, Lou, Otis, Gray, Doug, Penny, Amber, Kit
+mode Brawl Ball | Tank, Assassin, Damage Dealer      | Bolt, Wendy, Juju, Jae-Yong, R-T, Eve, Ollie, Rosa, Bibi, Frank, Mortis, Max, Fang, Gale, Shelly, El Primo, Bull, Buzz, Doug, Draco, Kenji, Moe, Edgar, Meg, Kaze
+mode Heist      | Damage Dealer, Artillery, Assassin | Sam, Rosa, Hank, Clancy, Doug, Gigi, Wendy, Shade, 8-Bit, Colt, Bull, Brock, Darryl, Nita, Barley, Dynamike, Rico, Jessie, Colette, Spike, Lola, Pearl, Edgar
+mode Bounty     | Marksman, Controller               | Ollie, Bolt, Rosa, Buster, Sam, Eve, Piper, Belle, Mandy, Angelo, Brock, Bea, Nani, Byron, Janet, Bonnie, Maisie, Tick, Pierce
+mode Hot Zone   | Controller, Tank, Artillery, Damage Dealer | Cosmo, Rosa, Eve, Sam, Bolt, Draco, Emz, Sandy, Sprout, Barley, Tick, Lou, Squeak, Spike, Jessie, Penny, Bo, Otis, Charlie, Gale, Chuck, Doug, Juju
+mode Knockout   | Marksman, Artillery, Controller    | Cosmo, Rosa, Clancy, Jacky, Sam, Draco, Wendy, Hank, Bolt, Doug, Piper, Belle, Mandy, Angelo, Byron, Janet, Tick, Dynamike, Grom, Bonnie, Maisie, Sprout, Willow, Larry & Lawrie, Nani
 
 # ---------------------------------------------------------- meta
-# Seed list: brawlers that have stayed strong in ranked. Replace it with the
-# current season's tier list (S = best). Unrated brawlers count as neutral.
-tier S | Kenji, Juju, Moe, Draco, Kaze, Lily, Melodie, Byron, Gene
-tier A | Max, Gray, Sandy, Mandy, Piper, Belle, Angelo, Fang, Mico, Clancy, Charlie, Otis, Spike, Amber, Buzz, Bibi, Frank, Jae-Yong
-tier B | Tara, Poco, Pam, Emz, Lou, Gale, Squeak, Tick, Sprout, Barley, Bea, Nani, Janet, Maisie, Doug, Kit, Edgar, Rosa, Meg, Hank, Cordelius, Willow, Chester, Pearl
+# From competitive win rates across all modes (brawltime.ninja via Timesaver,
+# Sept 28 2026), adjusted for the Nov 2026 balance patch (buffs: Draco, Hank,
+# Melodie, Chuck, Darryl, Ziggy, Shelly; nerfs: Wendy, Max, Amber, Shade, Gus,
+# Pierce, Maisie, Nori). Unrated brawlers count as neutral. Update each season.
+tier S | Bolt, Cosmo, Ollie, Eve, Rosa, Sam, Juju, Draco
+tier A | Wendy, Jae-Yong, R-T, Clancy, Hank, Larry & Lawrie, Doug, Gigi, Buster, Jacky
+tier B | Melodie, Chuck, Darryl, Ziggy, Bibi, Bo, Brock, Belle, Shade, 8-Bit, Max, Amber
 bush Tara, Bo, Rosa, Leon, Sandy
 
-# Free to pick in Ranked this season (reported for December 2026 - check in game).
-# These count as "maxed" for you. Names that aren't in the list yet are matched
-# once the official brawler list loads.
-free Rey, Ruby
+# Ranked (Nov 2026): every brawler must be Power 11, and each season you get
+# 6 free maxed brawlers. Mark YOUR 6 in My Brawlers ("SEASON"). If the free
+# ones are the same for everybody, you can list them here instead:
+# free Name, Name, ...
 
 # ---------------------------------------------------------- maps
-# "ranked" = in the ranked pool (last known; edit each season). Ranked maps are listed first.
-map Gem Grab   | Hard Rock Mine     | walls, bushes | ranked
+# "ranked" = in the current competitive pool (Timesaver, Sept 2026; pools rotate
+# every few weeks - check the Events screen). "best:" = top picks on that map.
+map Gem Grab   | Hard Rock Mine     | walls, bushes | ranked | best: Ollie, Eve, Hank, Sam, Bibi, Bo
+map Gem Grab   | Undermine          | walls | ranked
+map Gem Grab   | Let Me Dance       | ranked
+map Gem Grab   | Sapphire Plains    | ranked
 map Gem Grab   | Crystal Arcade     | walls | ranked
-map Gem Grab   | Double Swoosh      | walls | ranked
+map Gem Grab   | Double Swoosh      | walls
 map Gem Grab   | Gem Fort           | walls, bushes
-map Gem Grab   | Undermine          | walls
 map Gem Grab   | Open Space         | open
 map Gem Grab   | Deathcap Trap
 map Gem Grab   | Rustic Arcade
-map Gem Grab   | Lilygear Lake
-map Gem Grab   | Local Restaurants
-map Gem Grab   | Storage Sector
 
+map Brawl Ball | Sneaky Fields      | bushes | ranked | best: Bolt, Wendy, Juju
 map Brawl Ball | Center Stage       | walls | ranked
 map Brawl Ball | Pinball Dreams     | walls | ranked
 map Brawl Ball | Triple Dribble     | bushes | ranked
-map Brawl Ball | Sneaky Fields      | bushes | ranked
+map Brawl Ball | Super Beach        | open | ranked | best: Bolt, Wendy, Juju
 map Brawl Ball | Backyard Bowl      | walls
-map Brawl Ball | Super Beach        | open
 map Brawl Ball | Beach Ball         | open
 map Brawl Ball | Pinhole Punt
 map Brawl Ball | Sunny Soccer
-map Brawl Ball | Spiraling Out
 
-map Heist      | Hot Potato         | walls | ranked
+map Heist      | Bridge Too Far     | walls | ranked | best: Wendy, Shade, 8-Bit, Sam, Rosa
 map Heist      | Kaboom Canyon      | walls | ranked
+map Heist      | Hot Potato         | walls | ranked
 map Heist      | Safe Zone          | open | ranked
-map Heist      | Bridge Too Far     | walls
-map Heist      | Pit Stop
+map Heist      | Pit Stop           | ranked
 map Heist      | Plain Text
 
+map Bounty     | Shooting Star      | open | ranked | best: Ollie, Bolt, Buster
 map Bounty     | Snake Prairie      | bushes | ranked
-map Bounty     | Shooting Star      | open | ranked
+map Bounty     | Canal Grande       | ranked
 map Bounty     | Hideout            | walls, bushes | ranked
 map Bounty     | Layer Cake         | walls | ranked
 map Bounty     | Dry Season         | open
-map Bounty     | No Excuses
 
-map Hot Zone   | Dueling Beetles    | walls, bushes | ranked
-map Hot Zone   | Open Business      | open | ranked
 map Hot Zone   | Ring Of Fire       | open | ranked
 map Hot Zone   | Parallel Plays     | walls | ranked
-map Hot Zone   | Open Zone          | open
+map Hot Zone   | Dueling Beetles    | walls, bushes | ranked
+map Hot Zone   | Open Zone          | open | ranked
+map Hot Zone   | Bejeweled          | ranked
+map Hot Zone   | Open Business      | open
 
-map Knockout   | Out In The Open    | open | ranked
-map Knockout   | Belles Rock        | walls | ranked
+map Knockout   | Belles Rock        | walls | ranked | best: Doug, Bolt, Brock
 map Knockout   | Goldarm Gulch      | walls | ranked
-map Knockout   | New Perspective    | ranked
+map Knockout   | Out In The Open    | open | ranked
+map Knockout   | New Horizons       | open | ranked
 map Knockout   | Flaring Phoenix    | walls, bushes | ranked
+map Knockout   | New Perspective
 map Knockout   | Deep End
-map Knockout   | New Horizons       | open
 """;
 }

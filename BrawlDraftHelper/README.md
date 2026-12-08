@@ -34,9 +34,9 @@ Short names work too: `lnl` (Larry & Lawrie), `mrp`, `8bit`, `rt`, `jae`. You ca
 
 ## Menu
 
-* **My Brawlers**: click a brawler to cycle *Not owned → Owned → MAXED*. Right-click it to set its Buffies (0–3).
-  The *SUGGEST* box on the draft screen can then limit your suggestions to brawlers you own, or only maxed ones.
-  Brawlers listed as `free` in the data file count as maxed.
+* **My Brawlers**: click a brawler to cycle *Not owned → Owned → Power 11 → Season*. Right-click it to set its Buffies (0–3).
+  Since the November 2026 update, Ranked needs **Power 11 brawlers at every rank**, and you get **6 free maxed brawlers per season**.
+  Mark those 6 as *Season*. Set *SUGGEST* on the draft screen to *Ranked-ready* so you're only offered brawlers you can actually play.
 * **Update Data**: all the meta knowledge lives in a text file (`draftdata.txt`). It holds the ranked map pool,
   the tier list, counters, the free brawlers for the season and strong picks per mode.
   * *Open my data file*: edit it yourself, then click *Reload*.
@@ -62,10 +62,9 @@ The app can only see its own hidden app folder in your Drive, not your other fil
 
 **Look**
 
-* New dark theme with rounded gradient buttons that react when you hover over them.
-* Styled dropdowns and text boxes, slim scrollbars, and card-style pages.
-* A proper main menu.
-* "Your team" and "Enemy team" headers, a glowing outline on the box that's picking now, and score badges on suggestions.
+* New dark slate theme with one amber accent, muted team colors and flat, clean buttons and cards.
+* The brawler grid is grouped by class (Damage Dealer, Tank, Assassin, Marksman, Artillery, Controller, Support), like the new in-game Pick & Ban screen.
+* Real brawler pictures, downloaded from Brawlify and cached on your computer. Each tile shows a thin rarity bar under the picture.
 
 **Speed**
 
@@ -82,7 +81,13 @@ The app can only see its own hidden app folder in your Drive, not your other fil
 
 ## Keeping it up to date
 
-The built-in data is a **seed**. Nobody publishes an official ranked map pool or tier list, so check it against the game each season:
+The built-in data (Dec 8, 2026) combines three sources:
+
+* **Brawlers**: the official classes and rarities from Brawlify, plus the November 2026 update (Thunder Frogs, Rey, Ruby).
+* **Ranked maps and win rates**: from Timesaver, using brawltime.ninja data from September 2026.
+* **Balance changes**: the November 2026 patch notes, as summarized by GameLeap.
+
+Map pools rotate every few weeks, so check them against the game each season:
 
 * Mark the ranked maps with `ranked`.
 * Update the `tier` lines.
